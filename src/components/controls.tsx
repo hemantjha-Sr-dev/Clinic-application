@@ -25,16 +25,19 @@ export function SelectField({ label, children, ...props }: React.ComponentProps<
   );
 }
 
-export function Tabs<T extends string>({ label, options, value, onChange }: {
+export function Tabs<T extends string>({ label, options, value, onChange, compact }: {
   label: string; options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void;
+  /** Auto width, left aligned; 36px high on desktop. */
+  compact?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-full bg-muted p-1">
+    <div role="group" aria-label={label} className={cn("flex gap-1 rounded-full bg-muted p-1", compact && "w-fit max-w-full md:p-0")}>
       {options.map((o) => (
         <button
           key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}
           className={cn(
-            "min-w-0 flex-1 truncate rounded-full px-2 py-2 text-sm text-muted-foreground",
+            "min-w-0 flex-1 truncate rounded-full px-2 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+            compact && "h-11 flex-none px-4 py-0 md:h-9",
             o.value === value && "bg-card font-semibold text-foreground shadow-sm",
           )}
         >

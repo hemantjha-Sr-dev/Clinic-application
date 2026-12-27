@@ -17,7 +17,7 @@ const links = [
 
 export default function SettingsPage() {
   return (
-    <PageShell active="/settings" title="Settings" subtitle="Clinic details and screens">
+    <PageShell active="/settings" title="Settings">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,2fr)]">
         <Panel>
           <h2 className="mb-4 text-lg font-bold">Clinic</h2>

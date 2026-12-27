@@ -1,22 +1,16 @@
-import { ChevronLeft, ChevronRight, CircleCheck, Hourglass, Search, SlidersHorizontal } from "lucide-react";
+"use client";
+
+import { CircleCheck, Hourglass, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StatusDonut, WeeklyChart } from "./charts";
-import { statuses, totals } from "./data";
+import { useDoctors } from "./live";
 import { Panel } from "./parts";
 
 // Sections shared by the mobile and desktop dashboards.
 
-// December 2026, Monday first. 30 Nov leads and 1–3 Jan trail.
-const days = [
-  { d: 30, out: true },
-  ...Array.from({ length: 31 }, (_, i) => ({ d: i + 1, out: false })),
-  ...[1, 2, 3].map((d) => ({ d, out: true })),
-];
-const today = 27;
-
 export function SearchBar() {
   return (
-          <div className="flex items-center rounded-card bg-card px-4 py-3 md:px-5">
+          <div className="flex items-center card-surface rounded-card bg-card px-4 py-3 md:px-5">
             <Search className="size-5 shrink-0" />
             <input
               type="search" aria-label="Search patients or tokens" placeholder="Search..."
@@ -30,9 +24,10 @@ export function SearchBar() {
 }
 
 export function StatCards() {
+  const doctors = useDoctors();
   const stats = [
-    { label: "Waiting", value: totals.waiting, icon: Hourglass, tone: "bg-soft" },
-    { label: "Done today", value: totals.done, icon: CircleCheck, tone: "bg-peach-soft" },
+    { label: "Waiting", value: doctors.reduce((n, d) => n + d.waiting.length, 0), icon: Hourglass, tone: "bg-soft text-primary" },
+    { label: "Done today", value: doctors.reduce((n, d) => n + d.done, 0), icon: CircleCheck, tone: "bg-success-soft text-success" },
   ];
 
   return (
@@ -52,48 +47,20 @@ export function StatCards() {
   );
 }
 
-export function Calendar() {
-  return (
-          <div className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <button type="button" aria-label="Previous month" className="rounded-full bg-muted p-2">
-                <ChevronLeft className="size-4" />
-              </button>
-              <h2 className="font-bold">December 2026</h2>
-              <button type="button" aria-label="Next month" className="rounded-full bg-muted p-2">
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-            <div className="grid grid-cols-7 justify-items-center gap-y-1 text-sm">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                <span key={d} className="py-1 text-xs font-bold">{d}</span>
-              ))}
-              {days.map(({ d, out }) => (
-                <span
-                  key={`${out}-${d}`}
-                  aria-current={!out && d === today ? "date" : undefined}
-                  className={cn(
-                    "flex aspect-square w-full max-w-9 items-center justify-center rounded-full text-muted-foreground",
-                    out && "invisible",
-                    !out && d === today && "bg-primary font-bold text-primary-foreground",
-                  )}
-                >
-                  {d}
-                </span>
-              ))}
-            </div>
-          </div>
-  );
-}
-
-export function StatusPanel() {
+export function StatusPanel({ className }: { className?: string }) {
+  const doctors = useDoctors();
+  const statuses = [
+    { label: "Waiting", count: doctors.reduce((n, d) => n + d.waiting.length, 0), color: "var(--primary)" },
+    { label: "Done", count: doctors.reduce((n, d) => n + d.done, 0), color: "var(--success)" },
+    { label: "Skipped", count: doctors.reduce((n, d) => n + d.skipped, 0), color: "var(--warning)" },
+  ];
   const statusTotal = statuses.reduce((sum, s) => sum + s.count, 0);
 
   return (
-        <Panel>
+        <Panel className={className}>
           <h2 className="text-lg font-bold">Token status</h2>
           <div className="relative mx-auto my-4 h-44">
-            <StatusDonut />
+            <StatusDonut statuses={statuses} />
             <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xl font-black">
               {statusTotal}
             </p>
@@ -111,9 +78,9 @@ export function StatusPanel() {
   );
 }
 
-export function WeeklyPanel() {
+export function WeeklyPanel({ className }: { className?: string }) {
   return (
-        <Panel>
+        <Panel className={className}>
           <h2 className="mb-3 text-lg font-bold">This week</h2>
           <div className="h-56">
             <WeeklyChart />

@@ -20,7 +20,7 @@ export function PatientList() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center rounded-card bg-card px-4 py-3 md:px-5">
+      <div className="flex items-center card-surface rounded-card bg-card px-4 py-3 md:px-5">
         <Search className="size-5 shrink-0" />
         <input
           type="search" aria-label="Search by name or phone" placeholder="Name or phone..."

@@ -5,7 +5,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { hourly, statuses, weekly } from "./data";
+import { hourly, weekly } from "./data";
 
 const tick = { fill: "var(--muted-foreground)", fontSize: 12 };
 const tooltip = {
@@ -21,8 +21,8 @@ function HourlyChartPlot() {
       <AreaChart data={hourly} margin={{ top: 8, right: 16, left: -28, bottom: 0 }}>
         <defs>
           <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.18} />
-            <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke="var(--border)" strokeDasharray="4 4" />
@@ -30,7 +30,7 @@ function HourlyChartPlot() {
         <YAxis tick={tick} tickLine={false} axisLine={false} allowDecimals={false} />
         <Tooltip contentStyle={tooltip} />
         <Area isAnimationActive={false}
-          type="monotone" dataKey="patients" name="Patients" stroke="var(--chart-1)" strokeWidth={2}
+          type="monotone" dataKey="patients" name="Patients" stroke="var(--primary)" strokeWidth={2}
           fill={`url(#${fill})`} dot={{ r: 3, fill: "var(--card)" }}
         />
       </AreaChart>
@@ -46,7 +46,7 @@ function WeeklyChartPlot() {
         <Tooltip contentStyle={tooltip} cursor={false} />
         <Bar isAnimationActive={false} dataKey="patients" name="Patients" barSize={8} radius={4}>
           {weekly.map((d, i) => (
-            <Cell key={d.day} fill={i === weekly.length - 1 ? "var(--chart-1)" : "var(--chart-3)"} />
+            <Cell key={d.day} fill={i === weekly.length - 1 ? "var(--primary)" : "var(--mid)"} />
           ))}
         </Bar>
       </BarChart>
@@ -54,7 +54,9 @@ function WeeklyChartPlot() {
   );
 }
 
-function StatusDonutPlot() {
+type Slice = { label: string; count: number; color: string };
+
+function StatusDonutPlot({ statuses }: { statuses: Slice[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%" initialDimension={size}>
       <PieChart>
@@ -78,6 +80,6 @@ export function WeeklyChart() {
   return <Suspense><WeeklyChartPlot /></Suspense>;
 }
 
-export function StatusDonut() {
-  return <Suspense><StatusDonutPlot /></Suspense>;
+export function StatusDonut({ statuses }: { statuses: Slice[] }) {
+  return <Suspense><StatusDonutPlot statuses={statuses} /></Suspense>;
 }

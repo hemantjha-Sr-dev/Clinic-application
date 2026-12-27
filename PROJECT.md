@@ -31,7 +31,7 @@ lucide-react, recharts, zod.
 
 ## Status
 All routes have UI with sample data (src/components); nothing is saved yet.
-No auth yet. Theme tokens live in globals.css: purple below 768px, olive above; no hex in components.
+No auth yet. Theme tokens live in globals.css: one light theme (blue waiting/primary, green done, amber skipped/unconfirmed, red emergency); no dark mode, no hex in components.
 
 ## Commands
 npm run dev | npm run build | npm run typecheck

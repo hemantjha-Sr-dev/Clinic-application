@@ -35,9 +35,19 @@ function setOpen(open: boolean) {
   listeners.forEach((l) => l());
 }
 
-export function AppShell({ active, children }: { active: string; children: React.ReactNode }) {
+const addButton = "absolute -top-6 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full shadow-lg";
+
+export function AppShell({ active, onAdd, children }: {
+  active: string;
+  /** When set, the mobile + button calls this and is drawn quietly, leaving the page its own primary action. */
+  onAdd?: () => void;
+  children: React.ReactNode;
+}) {
   const open = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) !== "false", () => true);
-  const row = cn("flex h-12 items-center rounded-xl", open ? "w-full gap-3 px-3" : "w-12 justify-center");
+  const row = cn(
+    "flex h-10 shrink-0 items-center rounded-xl text-sm focus-visible:outline-2 focus-visible:outline-ring",
+    open ? "w-full gap-3 px-3" : "w-10 justify-center",
+  );
 
   const sideLink = (href: (typeof sidebar)[number]["href"] | "/settings", label: string, Icon: typeof House) => (
     <Link
@@ -51,22 +61,22 @@ export function AppShell({ active, children }: { active: string; children: React
         active === href && "bg-sidebar-accent font-bold text-sidebar-accent-foreground shadow-sm",
       )}
     >
-      <Icon className="size-6 shrink-0" />
+      <Icon className="size-[18px] shrink-0" />
       <span className={cn(!open && "sr-only")}>{label}</span>
     </Link>
   );
 
   return (
-    <div className={cn("min-h-dvh", open ? "md:pl-60" : "md:pl-20")}>
+    <div className={cn("min-h-dvh", open ? "md:pl-[220px]" : "md:pl-20")}>
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 hidden flex-col items-center gap-6 overflow-y-auto bg-sidebar py-6 md:flex",
-          open ? "w-60 px-4" : "w-20",
+          "fixed inset-y-0 left-0 hidden flex-col items-center gap-4 overflow-y-auto border-r bg-sidebar py-4 md:flex",
+          open ? "w-[220px] px-3" : "w-20",
         )}
       >
         <div className={cn("flex items-center gap-3", open && "w-full")}>
-          <Logo className="shrink-0" />
-          {open && <span className="truncate text-lg font-black">Clinic Queue</span>}
+          <Logo className="size-9 shrink-0" />
+          {open && <span className="truncate text-base font-black">Clinic Queue</span>}
         </div>
         <nav aria-label="Main" className={cn("flex flex-1 flex-col items-center gap-2", open && "w-full")}>
           <button
@@ -77,7 +87,7 @@ export function AppShell({ active, children }: { active: string; children: React
             title={open ? undefined : "Open menu"}
             className={cn(row, "text-sidebar-foreground hover:bg-sidebar-accent")}
           >
-            {open ? <PanelLeftClose className="size-6 shrink-0" /> : <PanelLeftOpen className="size-6 shrink-0" />}
+            {open ? <PanelLeftClose className="size-[18px] shrink-0" /> : <PanelLeftOpen className="size-[18px] shrink-0" />}
             {open && <span>Close menu</span>}
           </button>
           {sidebar.map((item) => sideLink(item.href, item.label, item.icon))}
@@ -107,13 +117,15 @@ export function AppShell({ active, children }: { active: string; children: React
             {label}
           </Link>
         ))}
-        <Link
-          href="/queue#add"
-          aria-label="Add token"
-          className="absolute -top-6 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-        >
-          <Plus className="size-7" />
-        </Link>
+        {onAdd ? (
+          <button type="button" onClick={onAdd} aria-label="Add token" className={cn(addButton, "border-2 border-primary bg-card text-primary")}>
+            <Plus className="size-7" />
+          </button>
+        ) : (
+          <Link href="/queue#add" aria-label="Add token" className={cn(addButton, "bg-primary text-primary-foreground shadow-primary/30")}>
+            <Plus className="size-7" />
+          </Link>
+        )}
       </nav>
     </div>
   );

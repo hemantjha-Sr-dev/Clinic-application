@@ -19,7 +19,7 @@ export default function TvPage() {
             <p className="text-lg text-muted-foreground md:text-2xl">{d.room}</p>
             <p className="my-2 text-8xl font-black text-primary lg:text-[11vw] lg:leading-none">{d.serving}</p>
             <p className="rounded-full bg-soft px-5 py-2 text-lg font-semibold md:text-3xl">
-              Next: {d.next.map((p) => p.token).join(", ")}
+              Next: {d.next.slice(0, 3).map((p) => p.token).join(", ")}
             </p>
           </li>
         ))}
