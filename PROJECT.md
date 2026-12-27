@@ -1,0 +1,37 @@
+# Clinic Queue
+
+One responsive web app (PWA) for clinic staff and patients.
+
+## Stack
+Next.js 16 App Router, TypeScript, Tailwind v4, shadcn/ui, Supabase (@supabase/ssr),
+lucide-react, recharts, zod.
+
+## Routes
+| Route | Who | Purpose |
+|---|---|---|
+| /login | staff | Sign in |
+| /dashboard | staff | Overview and stats |
+| /appointments | staff | Book, confirm, check in (creates a token) |
+| /queue | staff | Manage today's queue |
+| /patients | staff | Patient records |
+| /doctors | staff | Doctor list |
+| /settings | staff | Clinic settings |
+| /c/[clinic] | patient | Take a token |
+| /t/[token] | patient | Live token status |
+| /tv/[code] | waiting room | TV display |
+
+## Layout
+- src/app: routes, manifest.ts
+- src/components/ui: shadcn components
+- src/lib/supabase: client.ts (browser), server.ts (server)
+
+## Rules
+- Secret key (SUPABASE_SECRET_KEY) is server-only; never prefix it with NEXT_PUBLIC_.
+- cacheComponents is on: wrap params, cookies and data reads in <Suspense>.
+
+## Status
+All routes have UI with sample data (src/components); nothing is saved yet.
+No auth yet. Theme tokens live in globals.css: purple below 768px, olive above; no hex in components.
+
+## Commands
+npm run dev | npm run build | npm run typecheck
