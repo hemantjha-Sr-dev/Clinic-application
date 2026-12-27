@@ -26,3 +26,20 @@ export function addToQueue(doctorId: string, name: string, note: string) {
   queueStore.set((q) => ({ ...q, [doctorId]: [...q[doctorId], { token, name, note, status: "waiting" }] }));
   return token;
 }
+
+/** Waiting patients: emergencies first, then by token number. */
+export const byPriority = (a: Entry, b: Entry) => Number(!!b.emergency) - Number(!!a.emergency) || a.token - b.token;
+export const waitingIn = (queue: Entry[]) => queue.filter((e) => e.status === "waiting").sort(byPriority);
+
+/** Finishes the current patient and calls the next waiting one. */
+export function callNext(doctorId: string) {
+  queueStore.set((q) => {
+    const next = waitingIn(q[doctorId])[0];
+    return {
+      ...q,
+      [doctorId]: q[doctorId].map((e) =>
+        e.status === "serving" ? { ...e, status: "done" } : e === next ? { ...e, status: "serving" } : e,
+      ),
+    };
+  });
+}

@@ -4,17 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, ChevronDown } from "lucide-react";
 import { TodayAppointments } from "@/components/appointments/today";
+import { callNext } from "@/components/queue/store";
 import { Logo } from "@/components/logo";
+import { EmergencyAlert } from "./emergency-alert";
 import { HourlyChart } from "./charts";
-import { doctors } from "./data";
+import { doctors as sample } from "./data";
+import { useDoctors } from "./live";
+import { NowServing } from "./now-serving";
 import { Initials, NextPatients, Panel, Progress } from "./parts";
-import { Calendar, SearchBar, StatCards, StatusPanel, WeeklyPanel } from "./sections";
+import { SearchBar, StatCards, StatusPanel, WeeklyPanel } from "./sections";
 
 export function MobileDashboard() {
-  const [id, setId] = useState(doctors[0].id);
+  const [id, setId] = useState(sample[0].id);
+  const doctors = useDoctors();
   const doctor = doctors.find((d) => d.id === id) ?? doctors[0];
   const strip = [
-    { label: "Waiting", value: doctor.total - doctor.done },
+    { label: "Waiting", value: doctor.waiting.length },
     { label: "Done", value: doctor.done },
     { label: "Avg wait", value: `${doctor.avgWait}m` },
   ];
@@ -44,7 +49,7 @@ export function MobileDashboard() {
 
         <div aria-live="polite">
           <p className="mt-6 font-medium">Now serving</p>
-          <p className="text-6xl font-bold tracking-tight">Token {doctor.serving}</p>
+          <p className="text-6xl font-bold tracking-tight">Token {doctor.serving ?? "–"}</p>
         </div>
         <p className="mt-1 text-sm">{doctor.room} · {doctor.done} of {doctor.total} seen</p>
 
@@ -59,8 +64,10 @@ export function MobileDashboard() {
       </header>
 
       <div className="relative -mt-7 flex flex-col gap-5 rounded-t-sheet bg-background p-4">
+        <EmergencyAlert />
+
         <button
-          type="button"
+          type="button" onClick={() => callNext(doctor.id)}
           className="flex items-center justify-center gap-2 rounded-full bg-primary py-4 font-semibold text-primary-foreground shadow-lg shadow-primary/25"
         >
           Next patient <ArrowRight className="size-5" />
@@ -80,22 +87,20 @@ export function MobileDashboard() {
             <h2 className="text-lg font-semibold">Doctors</h2>
             <Link href="/doctors" className="text-sm font-medium text-link">View all</Link>
           </div>
-          <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4">
-            {doctors.map((d, i) => (
-              <li key={d.id} className="w-40 shrink-0 snap-start rounded-card bg-card p-4">
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 -mb-4">
+            {doctors.map((d) => (
+              <li key={d.id} className="w-40 shrink-0 snap-start card-surface rounded-card bg-card p-4">
                 <Initials name={d.name} />
                 <p className="mt-3 font-medium">{d.name}</p>
-                <p className="my-1 text-2xl font-bold">{d.total - d.done}</p>
+                <p className="my-1 text-2xl font-bold">{d.waiting.length}</p>
                 <p className="mb-2 text-xs text-muted-foreground">waiting</p>
-                <Progress done={d.done} total={d.total} alt={i % 2 === 0} />
+                <Progress done={d.done} total={d.total} />
               </li>
             ))}
           </ul>
         </section>
 
-        <Panel className="p-0">
-          <Calendar />
-        </Panel>
+        <NowServing />
 
         <StatusPanel />
 
@@ -110,7 +115,7 @@ export function MobileDashboard() {
 
         <Panel>
           <h2 className="mb-4 text-lg font-semibold">Next patients</h2>
-          <NextPatients patients={doctor.next} />
+          <NextPatients patients={doctor.waiting.slice(0, 3)} />
         </Panel>
       </div>
     </div>

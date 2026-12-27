@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Doctors · Clinic Queue" };
 
 export default function DoctorsPage() {
   return (
-    <PageShell active="/doctors" title="Doctors" subtitle="Who is seeing patients today">
+    <PageShell active="/doctors" title="Doctors">
       <ul className="grid gap-3 md:gap-5 lg:grid-cols-3">
-        {doctors.map((d, i) => (
+        {doctors.map((d) => (
           <li key={d.id} className="min-w-0">
             <Panel className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
@@ -29,7 +29,7 @@ export default function DoctorsPage() {
                   </div>
                 ))}
               </dl>
-              <Progress done={d.done} total={d.total} alt={i % 2 === 0} />
+              <Progress done={d.done} total={d.total} />
               <Link href="/queue" className={softButton}>Open queue</Link>
             </Panel>
           </li>
