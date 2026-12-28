@@ -29,7 +29,7 @@ export function TakeTokenForm() {
       <Field label="Mobile number" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" error={errors.phone?.[0]} />
       <SelectField label="Doctor" name="doctor">
         {doctors.map((d) => (
-          <option key={d.id} value={d.id}>{d.name} · {d.total - d.done} waiting</option>
+          <option key={d.id} value={d.id}>{d.name} · {d.next.length} waiting</option>
         ))}
       </SelectField>
       <button type="submit" className={primaryButton}>Take token</button>

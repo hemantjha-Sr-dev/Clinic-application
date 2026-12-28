@@ -1,18 +1,11 @@
-import { AppShell } from "@/components/app-shell";
-import { pageContent } from "@/components/page-shell";
-
-const block = "rounded-xl bg-muted-foreground/15 motion-safe:animate-pulse";
+import { LoadingPage, Skeleton } from "@/components/loading-page";
 
 export default function AppointmentsLoading() {
   return (
-    <AppShell active="/appointments">
-      <main aria-busy className={pageContent}>
-        <span className="sr-only">Loading appointments</span>
-        <div className={`${block} h-11 w-48`} />
-        <div className={`${block} h-16`} />
-        <div className={`${block} h-4 w-40`} />
-        {[1, 2, 3, 4, 5].map((i) => <div key={i} className={`${block} h-14`} />)}
-      </main>
-    </AppShell>
+    <LoadingPage active="/appointments" label="Loading appointments">
+      <Skeleton className="h-20" />
+      <Skeleton className="h-36" />
+      {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16" />)}
+    </LoadingPage>
   );
 }

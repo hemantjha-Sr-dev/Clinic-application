@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { CalendarCheck, CalendarPlus, CircleCheck } from "lucide-react";
 import { z } from "zod";
-import { primaryButton, Field } from "@/components/controls";
-import { doctors } from "@/components/dashboard/data";
-import { Picker } from "@/components/picker";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Field } from "@/components/controls";
+import { doctorById, doctors } from "@/components/dashboard/data";
+import { Initials } from "@/components/dashboard/parts";
+import { choice, Drawer, DrawerBody, DrawerFooter, DrawerSection } from "@/components/drawer";
 import { formatDate, formatTime } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,12 @@ const slots = Array.from({ length: 33 }, (_, i) => {
   const minutes = 600 + i * 15;
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 });
+
+const periods = [
+  { label: "Morning", from: 0, to: 12 },
+  { label: "Afternoon", from: 12, to: 16 },
+  { label: "Evening", from: 16, to: 24 },
+];
 
 const schema = z.object({
   phone: z.string().regex(/^\d{10}$/, "Enter a 10-digit mobile number"),
@@ -66,51 +73,100 @@ function BookingForm({ editing, onClose, onSaved }: {
     onClose();
   };
 
+  const free = slots.filter((slot) => !unavailable(slot)).length;
+  const doctor = doctorById(v.doctorId);
+
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-        <Field label="Mobile number" type="tel" inputMode="numeric" autoComplete="off" readOnly={!!editing}
-          value={v.phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone?.[0]} />
-        <Field label="Patient name" autoComplete="off" readOnly={!!editing}
-          value={v.name} onChange={(e) => set({ name: e.target.value })} error={errors.name?.[0]} />
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex min-w-0 flex-col gap-2 text-sm font-medium">
-            Doctor
-            <Picker label="Doctor" value={v.doctorId} onChange={(doctorId) => set({ doctorId, time: "" })}
-              options={doctors.map((d) => ({ value: d.id, label: d.name }))} />
+      <DrawerBody>
+        <DrawerSection
+          title="Patient"
+          hint={!editing && autofilled && v.name === autofilled && (
+            <span className="flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold">
+              <CircleCheck aria-hidden className="size-3.5 text-success" /> Returning patient
+            </span>
+          )}
+        >
+          <div className="flex flex-col gap-3">
+            <Field label="Mobile number" type="tel" inputMode="numeric" autoComplete="off" placeholder="10-digit number" readOnly={!!editing}
+              value={v.phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone?.[0]} />
+            <Field label="Patient name" autoComplete="off" placeholder="Full name" readOnly={!!editing}
+              value={v.name} onChange={(e) => set({ name: e.target.value })} error={errors.name?.[0]} />
           </div>
-          <div className="flex min-w-0 flex-col gap-2 text-sm font-medium">
-            Date
-            <Picker label="Date" value={v.date} onChange={(date) => set({ date, time: "" })}
-              options={days.map((d) => ({ value: d, label: formatDate(d, { weekday: "short", day: "numeric", month: "short" }) }))} />
+        </DrawerSection>
+
+        <DrawerSection title="Doctor">
+          <div className="grid grid-cols-3 gap-2">
+            {doctors.map((d) => {
+              const on = v.doctorId === d.id;
+              return (
+                <button
+                  key={d.id} type="button" aria-pressed={on} onClick={() => set({ doctorId: d.id, time: "" })}
+                  className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-3", choice(on))}
+                >
+                  <Initials name={d.name} className="size-9" />
+                  <span className="max-w-full truncate text-[13px] font-semibold">{d.name}</span>
+                  <span className={cn("text-xs", !on && "text-muted-foreground")}>{d.room}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">Time</legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {slots.map((slot) => (
+        </DrawerSection>
+
+        <DrawerSection title="Date" hint={<span className="text-xs font-semibold">{formatDate(v.date, { month: "long", year: "numeric" })}</span>}>
+          <div className="grid grid-cols-7 gap-1.5">
+            {days.map((d) => (
               <button
-                key={slot} type="button" disabled={unavailable(slot)} aria-pressed={v.time === slot} onClick={() => set({ time: slot })}
-                className={cn(
-                  "h-11 rounded-lg border border-input text-[13px] font-semibold tabular-nums transition-colors duration-200 ease-out hover:bg-soft focus-visible:outline-2 focus-visible:outline-ring disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:line-through md:h-9",
-                  v.time === slot && "border-primary bg-soft text-primary ring-1 ring-primary",
-                )}
+                key={d} type="button" aria-pressed={v.date === d} onClick={() => set({ date: d, time: "" })}
+                aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
+                className={cn("flex h-14 min-w-0 flex-col items-center justify-center rounded-xl", choice(v.date === d))}
               >
-                {formatTime(slot)}
+                <span className="text-[11px] leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>
+                <span className="text-base leading-5 font-bold">{formatDate(d, { day: "numeric" })}</span>
               </button>
             ))}
           </div>
-          {errors.time && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{errors.time[0]}</p>}
-        </fieldset>
-      </div>
-      <footer className="flex justify-end gap-2 border-t p-4">
-        <button type="button" onClick={onClose} className="h-11 rounded-full px-4 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:h-10">
-          Cancel
-        </button>
-        <button type="submit" className={cn(primaryButton, "h-11 py-0 text-sm md:h-10")}>
-          {editing ? "Save new time" : "Book appointment"}
-        </button>
-      </footer>
+        </DrawerSection>
+
+        <DrawerSection title="Time" hint={<span className="text-xs text-muted-foreground">{free} slots free</span>}>
+          <div className="flex flex-col gap-3" aria-invalid={!!errors.time}>
+            {periods.map(({ label, from, to }) => {
+              const group = slots.filter((slot) => parseInt(slot) >= from && parseInt(slot) < to && !unavailable(slot));
+              if (!group.length) return null;
+              return (
+                <div key={label}>
+                  <p className="mb-1.5 text-xs font-semibold">{label}</p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {group.map((slot) => (
+                      <button
+                        key={slot} type="button" aria-pressed={v.time === slot} onClick={() => set({ time: slot })}
+                        className={cn("h-11 rounded-full text-[13px] font-semibold whitespace-nowrap md:h-9", choice(v.time === slot))}
+                      >
+                        {formatTime(slot)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            {!free && <p className="text-sm text-muted-foreground">No free slots. Try another date or doctor.</p>}
+          </div>
+        </DrawerSection>
+      </DrawerBody>
+
+      <DrawerFooter submit={editing ? "Save new time" : "Book appointment"} onCancel={onClose}>
+        <div aria-live="polite" className={cn("flex items-center gap-3 rounded-xl px-3 py-2", errors.time ? "bg-destructive/10" : "bg-soft")}>
+          <CalendarCheck aria-hidden className={cn("size-5 shrink-0", errors.time ? "text-destructive" : "text-primary")} />
+          {errors.time ? <p className="font-semibold text-destructive">{errors.time[0]}</p> : (
+            <p className="min-w-0">
+              <span className="block truncate font-semibold">
+                {formatDate(v.date, { weekday: "short", day: "numeric", month: "short" })} · {v.time ? formatTime(v.time) : "choose a time"}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">{doctor?.name} · {doctor?.room}</span>
+            </p>
+          )}
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
@@ -119,13 +175,12 @@ export function BookingDrawer({ open, editing, onClose, onSaved }: {
   open: boolean; editing?: Appointment; onClose: () => void; onSaved: (a: { id: number; date: string }) => void;
 }) {
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:max-w-[420px] [&_[data-slot=sheet-close]]:size-11">
-        <SheetHeader>
-          <SheetTitle className="text-lg font-bold">{editing ? "Reschedule appointment" : "New appointment"}</SheetTitle>
-        </SheetHeader>
-        <BookingForm editing={editing} onClose={onClose} onSaved={onSaved} />
-      </SheetContent>
-    </Sheet>
+    <Drawer
+      open={open} onClose={onClose} icon={CalendarPlus}
+      title={editing ? "Reschedule appointment" : "New appointment"}
+      description={editing ? `Pick a new slot for ${editing.name}` : "Book a slot in under a minute"}
+    >
+      <BookingForm editing={editing} onClose={onClose} onSaved={onSaved} />
+    </Drawer>
   );
 }

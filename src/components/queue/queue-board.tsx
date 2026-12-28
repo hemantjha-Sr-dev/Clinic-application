@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Ellipsis, Plus, RotateCcw, Siren, SkipForward } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { TODAY } from "@/components/appointments/store";
-import { Tabs } from "@/components/controls";
+import { focus, outlineButton, Tabs } from "@/components/controls";
 import { doctors } from "@/components/dashboard/data";
 import { Panel } from "@/components/dashboard/parts";
+import { PageHeader, pageContent } from "@/components/page-shell";
 import { Toast, type ToastData } from "@/components/toast";
 import { useHashAction } from "@/components/use-hash-action";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -16,11 +16,7 @@ import { AddTokenDrawer } from "./add-token-drawer";
 import { byPriority, callNext, type Entry, queueStore, waitingIn } from "./store";
 
 const MINUTES_PER_PATIENT = 6;
-const date = new Date(`${TODAY}T00:00:00Z`).toLocaleDateString("en-GB", {
-  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-});
 const WAIT_WARNING_MINUTES = 30;
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const heroFocus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-foreground";
 const quiet = cn("h-11 rounded-full px-3 text-[15px] font-semibold hover:bg-hero-panel disabled:opacity-50", heroFocus);
 
@@ -46,6 +42,16 @@ export function QueueBoard() {
 
 
   useHashAction("#add", openDrawer);
+  // /queue#iyer opens that doctor's queue
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!doctors.some((d) => d.id === id)) return;
+    const frame = requestAnimationFrame(() => {
+      setDoctorId(id);
+      history.replaceState(null, "", location.pathname);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const queue = queues[doctorId];
   const serving = queue.find((e) => e.status === "serving");
@@ -100,16 +106,11 @@ export function QueueBoard() {
 
   return (
     <AppShell active="/queue" onAdd={() => setAdding(true)}>
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 p-4 pb-28 md:p-6">
-        <header className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[22px] leading-7 font-black">Queue</h1>
-            <p className="text-[13px] leading-4 text-muted-foreground">{date}</p>
-          </div>
-          <button type="button" onClick={() => setAdding(true)} className={cn("card-surface flex h-11 shrink-0 items-center gap-2 rounded-full bg-card px-4 text-sm font-bold hover:bg-soft md:h-10", focus)}>
-            <Plus className="size-[18px]" /> Add token
-          </button>
-        </header>
+      <main className={cn(pageContent, "pb-28 md:pb-6")}>
+        <PageHeader
+          title="Queue"
+          actions={<button type="button" onClick={openDrawer} className={outlineButton}><Plus className="size-[18px]" /> Add token</button>}
+        />
 
         <div role="group" aria-label="Doctor" className="grid grid-cols-3 gap-2 md:gap-4">
           {doctors.map((d) => (
@@ -148,7 +149,7 @@ export function QueueBoard() {
           </div>
 
           <div className="flex min-w-0 flex-col gap-2 border-t border-hero-foreground/20 pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-4 lg:flex-row lg:items-center lg:gap-6 lg:pl-6">
-            <div className="min-w-0 lg:w-56">
+            <div className="min-w-0 lg:w-72">
               <h2 className="text-[13px] font-semibold">Up next</h2>
               {next ? (
                 <>
@@ -184,7 +185,7 @@ export function QueueBoard() {
             tab === "waiting" ? (
               <div className="flex flex-col items-center gap-4 py-8">
                 <p className="font-semibold">No patients waiting</p>
-                <button type="button" onClick={() => setAdding(true)} className={cn("flex h-11 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-bold hover:bg-soft md:h-10", focus)}>
+                <button type="button" onClick={openDrawer} className={outlineButton}>
                   <Plus className="size-[18px]" /> Add token
                 </button>
               </div>

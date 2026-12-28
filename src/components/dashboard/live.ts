@@ -11,6 +11,10 @@ export function useDoctors() {
     const done = d.done + queue.filter((e) => e.status === "done").length - 1;
     const waiting = waitingIn(queue);
     const skipped = d.skipped + queue.filter((e) => e.status === "skipped").length;
-    return { ...d, skipped, serving: queue.find((e) => e.status === "serving")?.token, done, waiting, total: done + waiting.length };
+    const current = queue.find((e) => e.status === "serving");
+    return { ...d, current, serving: current?.token, done, waiting, skipped };
   });
 }
+
+/** Adds up one number across all doctors. */
+export const sumBy = <T,>(list: T[], value: (item: T) => number) => list.reduce((n, item) => n + value(item), 0);
