@@ -56,7 +56,7 @@ export function PatientList() {
       <Panel className="flex flex-wrap items-center gap-2 md:gap-3 md:p-4 short:p-2">
         <SearchInput label="Search by name or phone" value={query} onChange={setQuery} className="flex-1" />
         <Picker
-          label="Doctor" value={doctor} onChange={setDoctor} className="md:w-48"
+          label="Doctor" value={doctor} onChange={setDoctor} className="md:ml-auto md:w-48"
           options={[{ value: "all", label: "All doctors" }, ...doctors.map((d) => ({ value: d.name, label: d.name }))]}
         />
       </Panel>
@@ -70,10 +70,10 @@ export function PatientList() {
         </Panel>
       )}
 
-      <ul className="grid gap-3 md:grid-cols-2 md:gap-4 xl:-m-2 xl:min-h-0 xl:!shrink xl:grid-cols-3 xl:content-start xl:gap-3 xl:overflow-y-auto xl:p-2">
+      <ul className="grid gap-3 md:grid-cols-2 md:gap-4 xl:-m-2 xl:min-h-0 xl:!shrink xl:grid-cols-3 xl:grow xl:auto-rows-[minmax(max-content,calc(50%-0.375rem))] xl:content-start xl:gap-3 xl:overflow-y-auto xl:p-2">
         {found.map((p) => (
           <li key={p.name} className="min-w-0">
-            <Panel className="flex h-full flex-col gap-3 hover:shadow-lg md:p-4 short:gap-2 short:p-3">
+            <Panel className="flex h-full flex-col justify-between gap-3 transition-all duration-200 hover:border-mid hover:shadow-lg md:p-4 short:gap-2 short:p-3">
               <div className="flex items-center gap-3">
                 <Initials name={p.name} className="size-12 text-base short:size-10" />
                 <div className="min-w-0 flex-1">
@@ -82,9 +82,9 @@ export function PatientList() {
                 </div>
                 {p.visit === today && <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold">Today</span>}
               </div>
-              <dl className="grid grid-cols-3 divide-x rounded-xl border bg-soft/30 py-2 text-center">
+              <dl className="grid grid-cols-3 gap-2 text-center">
                 {[["Doctor", p.doctor], ["Last visit", p.visit], ["Phone", p.phone]].map(([label, value]) => (
-                  <div key={label} className="min-w-0 px-1">
+                  <div key={label} className="min-w-0 rounded-xl bg-soft/40 px-1 py-2">
                     <dt className="text-xs text-muted-foreground">{label}</dt>
                     <dd className="truncate text-[13px] font-semibold">{value}</dd>
                   </div>

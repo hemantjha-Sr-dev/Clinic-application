@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { BookingDrawer } from "./booking-drawer";
-import { AppointmentList } from "./list";
+import { AppointmentList, columns } from "./list";
 import { appointmentStore, byTime, days, TODAY } from "./store";
 
 const groups = [
@@ -78,8 +78,8 @@ export function AppointmentBoard() {
                 key={d} type="button" aria-pressed={selected} onClick={() => setDate(d)}
                 aria-label={`${formatDate(d, { weekday: "long", day: "numeric", month: "long" })}, ${booked} appointments`}
                 className={cn(
-                  "flex h-[72px] min-w-0 flex-col items-center justify-center rounded-xl border transition-all duration-200 ease-out",
-                  focus, selected ? "shine border-transparent text-hero-foreground" : "bg-card hover:border-mid hover:bg-soft/60",
+                  "flex h-18 xl:h-16 min-w-0 flex-col items-center justify-center rounded-xl transition-all duration-200 ease-out",
+                  focus, selected ? "shine text-hero-foreground" : "bg-soft/40 hover:bg-soft",
                 )}
               >
                 <span className="text-xs leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>
@@ -94,13 +94,19 @@ export function AppointmentBoard() {
         <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <SearchInput label="Search by name or mobile" value={query} onChange={setQuery} className="flex-1" />
           <Picker
-            label="Doctor" value={doctorId} onChange={setDoctorId} className="md:w-48"
+            label="Doctor" value={doctorId} onChange={setDoctorId} className="md:ml-auto md:w-48"
             options={[{ value: "all", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]}
           />
         </div>
       </Panel>
 
-      <Panel className="p-2 md:p-4 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
+      <Panel className="p-2 md:p-4 xl:flex xl:min-h-0 xl:!shrink xl:grow xl:flex-col xl:py-3">
+        <div className="@container xl:min-h-0 xl:snap-y xl:scroll-pt-9 xl:overflow-y-auto">
+        {rows.length > 0 && (
+          <div aria-hidden className={cn(columns, "sticky top-0 z-10 hidden border-b bg-card !py-0 px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:grid md:!h-9")}>
+            <span>Time</span><span>Patient</span><span className="hidden md:@3xl:block">Doctor</span><span>Status</span><span>Action</span><span />
+          </div>
+        )}
         {!rows.length && (
           <div className="flex flex-col items-center gap-4 py-8">
             <span className="flex size-14 items-center justify-center rounded-full bg-soft text-primary">
@@ -116,7 +122,7 @@ export function AppointmentBoard() {
           const items = rows.filter((a) => a.time >= g.from && a.time < g.to);
           return items.length ? (
             <section key={g.label}>
-              <h2 className="flex items-center gap-2 px-2 pt-3 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <h2 className="flex items-center gap-2 px-2 pt-3 pb-2 xl:pt-1.5 xl:pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {g.label}
                 <span className="rounded-full bg-muted px-2 leading-5">{items.length}</span>
               </h2>
@@ -124,6 +130,7 @@ export function AppointmentBoard() {
             </section>
           ) : null;
         })}
+        </div>
       </Panel>
 
       <BookingDrawer

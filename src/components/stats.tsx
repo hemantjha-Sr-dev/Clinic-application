@@ -27,7 +27,7 @@ export function Stats({ items }: { items: Stat[] }) {
             </span>
           </>
         );
-        const card = "flex h-full w-full items-center gap-3 text-left md:p-4 short:py-2";
+        const card = "flex h-full w-full items-center gap-3 text-left md:p-4 xl:py-2.5 short:py-2";
         return (
           <li key={label} className="min-w-0">
             {toggle ? (

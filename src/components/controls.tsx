@@ -13,8 +13,10 @@ export function SearchInput({ label, value, onChange, className }: {
   label: string; value: string; onChange: (value: string) => void; className?: string;
 }) {
   return (
-    <label className={cn("flex h-11 min-w-48 items-center gap-2 rounded-full border border-input bg-muted/40 px-4 transition-colors focus-within:bg-card focus-within:outline-2 focus-within:outline-ring md:h-10", className)}>
-      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    <label className={cn("group flex h-11 min-w-48 items-center gap-2 rounded-full border border-transparent bg-soft/60 pr-4 pl-1.5 transition-all duration-200 hover:bg-soft focus-within:border-primary focus-within:bg-card focus-within:shadow-[0_0_0_4px_var(--soft)] md:h-10 xl:max-w-md", className)}>
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-xs group-focus-within:shine group-focus-within:text-hero-foreground md:size-7">
+        <Search className="size-4" />
+      </span>
       <input
         type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)}
         className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"

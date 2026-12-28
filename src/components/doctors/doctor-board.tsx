@@ -37,7 +37,7 @@ export function DoctorBoard() {
     <>
       <Stats items={stats} />
 
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:grow xl:min-h-0 xl:!shrink xl:overflow-y-auto">
         {doctors.map((d) => {
           const busy = d.current !== undefined;
           const open = d.waiting.length + (busy ? 1 : 0);
@@ -72,15 +72,15 @@ export function DoctorBoard() {
                   </div>
                 </div>
 
-                <div className="flex-1">
+                <div className="flex flex-1 flex-col">
                   <div className="mb-1 flex justify-between text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     <h3>Up next</h3>
                     <span>{d.waiting.length} waiting</span>
                   </div>
                   {upNext.length ? (
-                    <ol className="divide-y">
+                    <ol className="flex flex-1 flex-col gap-1.5">
                       {upNext.map((e) => (
-                        <li key={e.token} className="flex h-11 items-center gap-3 text-sm">
+                        <li key={e.token} className="flex max-h-16 min-h-10 flex-1 items-center gap-3 rounded-xl bg-soft/40 px-2 text-sm">
                           <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold", e.emergency ? "bg-destructive text-destructive-foreground" : "bg-soft text-primary")}>
                             {e.token}
                           </span>

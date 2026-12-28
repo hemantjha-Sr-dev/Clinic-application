@@ -23,9 +23,9 @@ const badge = {
   arrived: "bg-soft text-primary before:bg-primary",
   cancelled: "bg-muted text-muted-foreground before:bg-muted-foreground",
 };
-const action = cn("h-11 rounded-full bg-secondary px-4 text-sm font-bold whitespace-nowrap text-primary transition-colors duration-200 ease-out hover:bg-mid/40 hover:text-foreground md:h-9 md:px-3", focus);
+const action = cn("h-11 w-24 rounded-full text-[13px] font-bold whitespace-nowrap transition-all duration-200 ease-out hover:brightness-110 active:scale-[0.98] md:h-8", focus);
 // cards below 768px; one 56px line above, with a doctor column once the card is wide enough
-const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 md:h-16 md:grid-cols-[72px_minmax(0,1fr)_116px_96px_44px] md:py-0 md:@3xl:grid-cols-[88px_minmax(0,1fr)_150px_132px_104px_44px]";
+export const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 md:h-16 md:grid-cols-[72px_minmax(0,1fr)_116px_96px_44px] md:py-0 md:@3xl:grid-cols-[88px_minmax(0,1fr)_150px_132px_104px_44px]";
 
 export function AppointmentList({ items, highlight }: { items: Appointment[]; highlight?: number | null }) {
   const all = useStore(appointmentStore);
@@ -44,7 +44,7 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
 
   return (
     <div className="@container">
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-1.5 xl:gap-1">
         {items.map((a) => {
           const open = isOpen(a);
           const late = open && a.date === TODAY && a.time < NOW;
@@ -56,8 +56,8 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
               ref={(el) => { if (a.id === highlight) el?.scrollIntoView({ block: "nearest" }); }}
               className={cn(
                 columns,
-                "rounded-xl border px-3 transition-all duration-200 ease-out hover:border-mid hover:shadow-md",
-                isNext && "border-primary/50 bg-soft/40",
+                "snap-end rounded-xl border border-transparent bg-soft/40 px-3 xl:h-14 xl:min-h-0 xl:py-1 transition-colors duration-200 ease-out hover:bg-soft",
+                isNext && "border-primary/50",
                 (a.id === highlight || a.id === flash) && "bg-soft",
               )}
             >
@@ -67,7 +67,7 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
                 {late && <p className="text-xs leading-4 font-bold text-warning-foreground">Late</p>}
               </div>
               <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-3 md:col-span-1 md:row-start-auto">
-                <Initials name={a.name} className="size-9 text-xs" />
+                <Initials name={a.name} className="size-9 text-xs xl:size-8" />
                 <div className="min-w-0">
                 <p className="truncate text-[15px] leading-5 font-semibold">{a.name}</p>
                 <p className="truncate text-[13px] leading-4 text-muted-foreground">{a.phone}</p>
@@ -83,17 +83,17 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
               </span>
               <div className="col-start-1 row-start-3 md:col-start-auto md:row-start-auto">
                 {a.status === "pending" && (
-                  <button type="button" onClick={() => confirm(a.id)} className={action}>Confirm</button>
+                  <button type="button" onClick={() => confirm(a.id)} className={cn(action, "bg-warning-soft text-warning-foreground")}>Confirm</button>
                 )}
                 {a.status === "confirmed" && a.date === TODAY && (
-                  <button type="button" onClick={() => checkIn(a)} className={action}>Check in</button>
+                  <button type="button" onClick={() => checkIn(a)} className={cn(action, "shine text-hero-foreground")}>Check in</button>
                 )}
-                {a.token && <span className="text-[13px] font-bold">Token {a.token}</span>}
+                {a.token && <span className="flex h-8 w-24 items-center justify-center rounded-full bg-card text-[13px] font-bold text-primary shadow-xs">Token {a.token}</span>}
               </div>
               <div className="col-start-2 row-start-3 justify-self-end md:col-start-auto md:row-start-auto">
                 {open && (
                   <DropdownMenu>
-                    <DropdownMenuTrigger aria-label={`Actions for ${a.name}`} className={cn("flex size-11 items-center justify-center rounded-full hover:bg-muted md:size-9 md:justify-self-end", focus)}>
+                    <DropdownMenuTrigger aria-label={`Actions for ${a.name}`} className={cn("flex size-11 items-center justify-center rounded-full hover:bg-muted md:size-9 xl:size-8 md:justify-self-end", focus)}>
                       <Ellipsis className="size-[18px]" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
