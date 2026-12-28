@@ -49,7 +49,7 @@ export function PageShell({ active, title, onNewAppointment, fit, children }: {
 }) {
   return (
     <AppShell active={active}>
-      <main className={cn(pageContent, "pb-28 md:pb-6", fit && "xl:h-[calc(100dvh-76px)] xl:gap-3 xl:overflow-hidden xl:py-3 xl:*:shrink-0")}>
+      <main className={cn(pageContent, "pb-28 md:pb-6", fit && "xl:h-[calc(100dvh-7rem)] xl:gap-3 xl:overflow-hidden xl:py-3 xl:*:shrink-0")}>
         <PageHeader title={title} onNewAppointment={onNewAppointment} />
         {children}
       </main>

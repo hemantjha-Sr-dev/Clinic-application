@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Doctors · Clinic Queue" };
 
 export default function DoctorsPage() {
   return (
-    <PageShell active="/doctors" title="Doctors">
+    <PageShell active="/doctors" title="Doctors" fit>
       <DoctorBoard />
     </PageShell>
   );

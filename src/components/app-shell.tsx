@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Bell, CalendarDays, House, LayoutGrid, ListOrdered, Plus, Search, Settings, Stethoscope, Users } from "lucide-react";
+import { Brand } from "@/components/brand";
 import { Logo } from "@/components/logo";
 import { ProfileDialog } from "@/components/profile-dialog";
-import { ThemeMenu } from "@/components/theme-picker";
 import { isSignedIn } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -59,12 +59,10 @@ export function AppShell({ active, onAdd, children }: {
   return (
     <div className="min-h-dvh">
       <header className="page-wash sticky top-0 z-30 hidden md:block">
-        {/* 76px high; the columns match the dashboard grid */}
-        <div className="mx-auto flex h-19 w-full max-w-[1920px] items-center gap-4 px-6 xl:grid xl:grid-cols-[280px_minmax(0,1fr)_auto] xl:gap-3 2xl:grid-cols-[340px_minmax(0,1fr)_auto]">
-        <div className="flex shrink-0 items-center gap-3">
-          <Logo className="size-9 shrink-0" />
-          <span className="hidden text-lg font-bold tracking-tight lg:block">Clinic Queue</span>
-        </div>
+        {/* 7rem high: the name sits at the top left, the menu and icons on a lower line. The columns match the dashboard grid */}
+        <div className="mx-auto flex h-28 w-full max-w-[1920px] items-end pb-3 gap-4 px-6 xl:grid xl:grid-cols-[280px_minmax(0,1fr)_auto] xl:gap-3 2xl:grid-cols-[340px_minmax(0,1fr)_auto]">
+        <Logo className="size-9 shrink-0 self-start mt-3 xl:hidden" />
+        <Brand className="hidden self-start pt-3 xl:flex" />
         <nav aria-label="Main" className="flex min-w-0 flex-1 justify-center xl:justify-start">
           <div className="flex gap-1 rounded-full bg-muted/80 p-1">
             {sidebar.map((item) => navLink(item.href, item.label, item.icon))}
@@ -88,7 +86,6 @@ export function AppShell({ active, onAdd, children }: {
             <Bell aria-hidden className="size-[18px]" />
             <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary" />
           </button>
-          <ThemeMenu />
           {navLink("/settings", "Settings", Settings, true)}
           <ProfileDialog />
         </div>

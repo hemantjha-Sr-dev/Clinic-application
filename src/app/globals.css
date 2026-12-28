@@ -71,7 +71,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Clinical teal, light (default) and dark. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
+/* Light theme only. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
 :root {
   color-scheme: light;
   --app-font: var(--font-jakarta), var(--font-devanagari);
@@ -125,23 +125,6 @@
   --sidebar-ring: #1B7A72;
 }
 
-/* Dark clinical teal. */
-[data-theme="dark"] {
-  color-scheme: dark;
-  --background: #0C1514; --foreground: #E6F0EF; --card: #132120; --card-foreground: #E6F0EF; --popover: #172826; --popover-foreground: #E6F0EF;
-  --primary: #4CC2B6; --primary-foreground: #05201D; --ring: #4CC2B6; --link: #4CC2B6;
-  --secondary: #1B3331; --secondary-foreground: #E6F0EF; --accent: #1B3331; --accent-foreground: #E6F0EF; --soft: #1B3331;
-  --muted: #182A28; --muted-foreground: #9DB2B0; --border: #243937; --input: #325350; --mid: #2F6F69;
-  --destructive: #F87168; --destructive-foreground: #2B0705;
-  --success: #4FCB85; --success-soft: #143524; --warning: #F2AC55; --warning-foreground: #FFC785; --warning-soft: #3A2A12;
-  --banner: #16403B; --banner-foreground: #CDEFEB;
-  --hero-from: #1B7A72; --hero-to: #125049; --hero-foreground: #FFFFFF;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 28px -12px rgb(0 0 0 / 45%);
-  --chart-1: #4CC2B6; --chart-2: #4FCB85; --chart-3: #F2AC55; --chart-4: #F87168; --chart-5: #2F6F69;
-  --sidebar: #132120; --sidebar-foreground: #9DB2B0; --sidebar-primary: #4CC2B6; --sidebar-primary-foreground: #05201D;
-  --sidebar-accent: #1B3331; --sidebar-accent-foreground: #4CC2B6; --sidebar-border: #243937; --sidebar-ring: #4CC2B6;
-}
-
 /* Glossy primary surface: brand gradient, top highlight and a soft coloured shadow. */
 @utility shine {
   background-image: linear-gradient(135deg, var(--hero-from), var(--hero-to));
@@ -161,6 +144,13 @@
 @utility card-surface {
   border: 1px solid var(--border);
   box-shadow: var(--card-shadow);
+}
+
+/* Desktop: sizes follow the screen height (16px on a 900px high window or taller), so a page fits without scrolling. */
+@media (min-width: 80rem) {
+  html {
+    font-size: clamp(11px, calc(100dvh / 56.25), 16px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

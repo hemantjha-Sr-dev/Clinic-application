@@ -37,7 +37,7 @@ export function DoctorBoard() {
     <>
       <Stats items={stats} />
 
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
         {doctors.map((d) => {
           const busy = d.current !== undefined;
           const open = d.waiting.length + (busy ? 1 : 0);

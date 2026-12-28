@@ -65,7 +65,7 @@ export function AppointmentBoard() {
   ];
 
   return (
-    <PageShell active="/appointments" title="Appointments" onNewAppointment={openDrawer}>
+    <PageShell active="/appointments" title="Appointments" onNewAppointment={openDrawer} fit>
       <Stats items={stats} />
 
       <Panel className="flex flex-col gap-3 md:p-4">
@@ -100,7 +100,7 @@ export function AppointmentBoard() {
         </div>
       </Panel>
 
-      <Panel className="p-2 md:p-4">
+      <Panel className="p-2 md:p-4 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
         {!rows.length && (
           <div className="flex flex-col items-center gap-4 py-8">
             <span className="flex size-14 items-center justify-center rounded-full bg-soft text-primary">
