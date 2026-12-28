@@ -31,7 +31,7 @@ lucide-react, zod.
 
 ## Status
 All routes have UI with sample data (src/components). Queue and appointments are saved in localStorage (one browser only).
-Sign-up and sign-in are a localStorage demo (src/lib/session.ts), not real auth. Theme tokens live in globals.css: clinical teal in light (default) and dark (teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no hex in components.
+Sign-up and sign-in are a localStorage demo (src/lib/session.ts), not real auth. Theme tokens live in globals.css: one light clinical teal theme (teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no hex in components.
 
 ## Commands
 npm run dev | npm run build | npm run typecheck

@@ -8,7 +8,7 @@ export function Initials({ name, className }: { name: string; className?: string
   return (
     <span
       aria-hidden
-      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-soft to-mid/45 text-sm font-semibold text-hero-to dark:text-foreground ring-2 ring-card", className)}
+      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-soft to-mid/45 text-sm font-semibold text-hero-to ring-2 ring-card", className)}
     >
       {name.replace("Dr. ", "").split(" ").map((w) => w[0]).join("")}
     </span>

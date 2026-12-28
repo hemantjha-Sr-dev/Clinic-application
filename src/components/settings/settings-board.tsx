@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowUpRight, Building2, Clock, LogOut, QrCode, Stethoscope, Tv, Users } from "lucide-react";
 import { Field, focus, outlineButton, primaryButton, Tabs } from "@/components/controls";
 import { Panel } from "@/components/dashboard/parts";
-import { ThemeChips } from "@/components/theme-picker";
 import { Toast, type ToastData } from "@/components/toast";
 import { signOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -111,11 +110,6 @@ export function SettingsBoard() {
           </Link>
         </div>
       </div>
-      {/* phones have no top bar, so the theme is chosen here */}
-      <Panel className="md:hidden">
-        <h2 className="mb-3 font-semibold">Theme</h2>
-        <ThemeChips />
-      </Panel>
       <Toast toast={toast} onClose={closeToast} />
     </>
   );

@@ -108,8 +108,8 @@ function QueueTable({ doctors }: { doctors: Doctors }) {
   return (
     <Panel className="md:p-4 xl:flex xl:shrink-0 xl:flex-col">
       <CardTitle icon={Users} href="/queue">Today&apos;s queue</CardTitle>
-      {/* 254px is the heading and four whole rows; scrolling stops on a row, so none is cut in half */}
-      <div className="mt-5 xl:mt-3 max-h-[254px] snap-y snap-mandatory scroll-pt-11 overflow-y-auto rounded-xl border px-1.5">
+      {/* 15.875rem is the heading and four whole rows; scrolling stops on a row, so none is cut in half */}
+      <div className="mt-5 xl:mt-3 max-h-[15.875rem] snap-y snap-mandatory scroll-pt-11 overflow-y-auto rounded-xl border px-1.5">
       {rows.length ? (
         <table className="w-full table-fixed border-separate border-spacing-y-2 text-left text-sm">
           <thead className="sticky top-0 z-10 bg-card text-[11px] tracking-wider text-muted-foreground uppercase">
@@ -163,7 +163,7 @@ function Appointments() {
       {open.length ? (
         <ul className="divide-y">
           {open.map((a) => (
-            <li key={a.id} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 xl:py-1.5 short:nth-[n+3]:hidden transition-colors hover:bg-soft/50">
+            <li key={a.id} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 xl:py-1.5 transition-colors hover:bg-soft/50">
               <p className="w-16 shrink-0 text-xs font-bold">{formatTime(a.time)}</p>
               <Initials name={a.name} className="size-8 text-[11px]" />
               <div className="min-w-0 flex-1">
@@ -281,7 +281,7 @@ export function Dashboard() {
   const name = useSyncExternalStore(() => () => {}, userName, () => "");
 
   return (
-    <div className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-76px)] xl:gap-3 xl:overflow-hidden xl:pt-1 xl:pb-4")}>
+    <div className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:gap-3 xl:overflow-hidden xl:pt-1 xl:pb-4")}>
       {/* phones show emergencies before the queue; wide screens put the greeting and queue in the middle, with the side columns reaching the top */}
       <div className="grid animate-in grid-cols-1 items-start gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:items-stretch xl:gap-3 duration-500 fade-in slide-in-from-bottom-2 lg:grid-cols-2 xl:grid-cols-[280px_minmax(0,1fr)_280px] 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
         <div className="min-w-0 lg:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mb-1">

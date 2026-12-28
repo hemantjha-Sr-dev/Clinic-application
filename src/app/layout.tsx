@@ -19,13 +19,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      suppressHydrationWarning // the script below adds data-theme before React loads
       className={`${jakarta.variable} ${devanagari.variable} h-full antialiased`}
     >
-      <head>
-        {/* apply the saved light/dark theme before first paint */}
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.dataset.theme=t}catch(e){}` }} />
-      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

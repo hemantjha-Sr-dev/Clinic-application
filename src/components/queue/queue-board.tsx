@@ -106,7 +106,7 @@ export function QueueBoard() {
 
   return (
     <AppShell active="/queue" onAdd={() => setAdding(true)}>
-      <main className={cn(pageContent, "pb-28 md:pb-6")}>
+      <main className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:overflow-hidden xl:py-3 xl:*:shrink-0")}>
         <PageHeader
           title="Queue"
           actions={<button type="button" onClick={openDrawer} className={outlineButton}><Plus className="size-[18px]" /> Add token</button>}
@@ -165,7 +165,7 @@ export function QueueBoard() {
             <div className="flex items-center gap-1">
               <button
                 type="button" disabled={!next || leaving !== null} onClick={call}
-                className={cn("h-11 flex-1 rounded-full bg-card px-4 text-[15px] font-bold whitespace-nowrap text-hero-to dark:text-primary hover:bg-secondary disabled:opacity-60 md:flex-none", heroFocus)}
+                className={cn("h-11 flex-1 rounded-full bg-card px-4 text-[15px] font-bold whitespace-nowrap text-hero-to hover:bg-secondary disabled:opacity-60 md:flex-none", heroFocus)}
               >
                 {next ? `Call token ${next.token}` : "Call next"}
               </button>
@@ -179,7 +179,7 @@ export function QueueBoard() {
           </div>
         </section>
 
-        <Panel className="flex flex-col gap-2 p-2 md:p-4">
+        <Panel className="flex flex-col gap-2 p-2 md:p-4 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
           <Tabs compact label="Queue status" options={tabs} value={tab} onChange={setTab} />
           {!rows.length && (
             tab === "waiting" ? (
