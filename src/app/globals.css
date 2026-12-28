@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Wide but low screens, such as 1366×768 laptops in a browser. */
+@custom-variant short (@media (min-width: 80rem) and (max-height: 46rem));
 
 @theme inline {
   --color-warning-foreground: var(--warning-foreground);
@@ -69,24 +71,24 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light theme only. Blue: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
+/* Light theme only. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
 :root {
   color-scheme: light;
   --app-font: var(--font-inter);
   --radius: 0.625rem;
-  --background: #E9F0F8;
+  --background: #F3F8F8;
   --foreground: #17212E;
   --card: #FFFFFF;
   --card-foreground: #17212E;
   --popover: #FFFFFF;
   --popover-foreground: #17212E;
-  --primary: #0B5CAB;
+  --primary: #1B7A72;
   --primary-foreground: #FFFFFF;
-  --secondary: #E8F2FC;
+  --secondary: #E2F2F0;
   --secondary-foreground: #17212E;
-  --muted: #EEF2F7;
+  --muted: #EDF3F3;
   --muted-foreground: #55606E;
-  --accent: #E8F2FC;
+  --accent: #E2F2F0;
   --accent-foreground: #17212E;
   --destructive: #B42318;
   --destructive-foreground: #FFFFFF;
@@ -95,38 +97,75 @@
   --warning: #F29F3D;
   --warning-foreground: #8A4B00;
   --warning-soft: #FFEFDC;
-  --border: #D7E0EA;
-  --input: #C9D4E1;
-  --ring: #0B5CAB;
-  --card-shadow: 0 1px 2px rgb(23 33 46 / 6%), 0 6px 16px -4px rgb(23 33 46 / 10%);
-  --mid: #7FB0E0;
-  --soft: #E8F2FC;
-  --banner: #D6E8FA;
-  --banner-foreground: #0A2E55;
-  --link: #0B5CAB;
-  --hero-from: #0B5CAB;
-  --hero-to: #08488A;
+  --border: #E1ECEC;
+  --input: #C6DADA;
+  --ring: #1B7A72;
+  --card-shadow: 0 1px 2px rgb(16 42 40 / 4%), 0 4px 12px -2px rgb(16 42 40 / 5%), 0 16px 32px -12px rgb(16 42 40 / 9%);
+  --mid: #7FBFB9;
+  --soft: #E2F2F0;
+  --banner: #D3EDEA;
+  --banner-foreground: #0C3B37;
+  --link: #1B7A72;
+  --hero-from: #1B7A72;
+  --hero-to: #145C56;
   --hero-foreground: #FFFFFF;
   --hero-panel: rgb(0 0 0 / 12%);
-  --chart-1: #0B5CAB;
+  --chart-1: #1B7A72;
   --chart-2: #1E8A4C;
   --chart-3: #F29F3D;
   --chart-4: #C0362C;
-  --chart-5: #7FB0E0;
+  --chart-5: #7FBFB9;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #55606E;
-  --sidebar-primary: #0B5CAB;
+  --sidebar-primary: #1B7A72;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8F2FC;
-  --sidebar-accent-foreground: #0B5CAB;
-  --sidebar-border: #D7E0EA;
-  --sidebar-ring: #0B5CAB;
+  --sidebar-accent: #E2F2F0;
+  --sidebar-accent-foreground: #1B7A72;
+  --sidebar-border: #DAE8E8;
+  --sidebar-ring: #1B7A72;
 }
 
-@media (min-width: 48rem) {
-  :root {
-    --app-font: var(--font-lato);
-  }
+/* Colour themes, all light. Status colours (green, amber, red) stay the same in each. */
+[data-theme="teal"] {
+  --primary: #1B7A72; --ring: #1B7A72; --link: #1B7A72; --chart-1: #1B7A72; --sidebar-primary: #1B7A72; --sidebar-accent-foreground: #1B7A72; --sidebar-ring: #1B7A72;
+  --hero-from: #1B7A72; --hero-to: #145C56;
+  --background: #F3F8F8; --soft: #E2F2F0; --secondary: #E2F2F0; --accent: #E2F2F0; --sidebar-accent: #E2F2F0;
+  --mid: #7FBFB9; --chart-5: #7FBFB9; --muted: #EDF3F3; --border: #E1ECEC; --sidebar-border: #E1ECEC; --input: #C6DADA;
+  --banner: #D3EDEA; --banner-foreground: #0C3B37;
+}
+[data-theme="ocean"] {
+  --primary: #0369A1; --ring: #0369A1; --link: #0369A1; --chart-1: #0369A1; --sidebar-primary: #0369A1; --sidebar-accent-foreground: #0369A1; --sidebar-ring: #0369A1;
+  --hero-from: #0369A1; --hero-to: #075985;
+  --background: #F4F9FD; --soft: #E0F2FE; --secondary: #E0F2FE; --accent: #E0F2FE; --sidebar-accent: #E0F2FE;
+  --mid: #7DC4EA; --chart-5: #7DC4EA; --muted: #EDF3F8; --border: #E0EAF2; --sidebar-border: #E0EAF2; --input: #C7D9E8;
+  --banner: #D3EBFB; --banner-foreground: #0B3550;
+}
+[data-theme="indigo"] {
+  --primary: #4F46E5; --ring: #4F46E5; --link: #4F46E5; --chart-1: #4F46E5; --sidebar-primary: #4F46E5; --sidebar-accent-foreground: #4F46E5; --sidebar-ring: #4F46E5;
+  --hero-from: #4F46E5; --hero-to: #3730A3;
+  --background: #F6F7FD; --soft: #EAEBFE; --secondary: #EAEBFE; --accent: #EAEBFE; --sidebar-accent: #EAEBFE;
+  --mid: #A5AAF3; --chart-5: #A5AAF3; --muted: #EFF0F8; --border: #E5E6F3; --sidebar-border: #E5E6F3; --input: #D0D2EA;
+  --banner: #E0E2FD; --banner-foreground: #232069;
+}
+[data-theme="green"] {
+  --primary: #047857; --ring: #047857; --link: #047857; --chart-1: #047857; --sidebar-primary: #047857; --sidebar-accent-foreground: #047857; --sidebar-ring: #047857;
+  --hero-from: #047857; --hero-to: #065F46;
+  --background: #F4FAF6; --soft: #DFF5E8; --secondary: #DFF5E8; --accent: #DFF5E8; --sidebar-accent: #DFF5E8;
+  --mid: #7FCBA8; --chart-5: #7FCBA8; --muted: #ECF5F0; --border: #DFEDE5; --sidebar-border: #DFEDE5; --input: #C3DCCF;
+  --banner: #D1F0DF; --banner-foreground: #0A3D2C;
+}
+[data-theme="lavender"] {
+  --primary: #7C3AED; --ring: #7C3AED; --link: #7C3AED; --chart-1: #7C3AED; --sidebar-primary: #7C3AED; --sidebar-accent-foreground: #7C3AED; --sidebar-ring: #7C3AED;
+  --hero-from: #7C3AED; --hero-to: #5B21B6;
+  --background: #F9F7FD; --soft: #F0EAFD; --secondary: #F0EAFD; --accent: #F0EAFD; --sidebar-accent: #F0EAFD;
+  --mid: #C0A6F5; --chart-5: #C0A6F5; --muted: #F2EFF8; --border: #EAE4F4; --sidebar-border: #EAE4F4; --input: #DAD0EC;
+  --banner: #E9DFFC; --banner-foreground: #35136B;
+}
+
+/* Glossy primary surface: brand gradient, top highlight and a soft coloured shadow. */
+@utility shine {
+  background-image: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 6px 16px -6px color-mix(in srgb, var(--hero-to) 55%, transparent);
 }
 
 /* Outline and lift for every card, so it stands apart from the page. */
@@ -147,7 +186,11 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground tabular-nums;
+    background-image:
+      radial-gradient(60rem 28rem at 8% -8%, color-mix(in srgb, var(--mid) 24%, transparent), transparent),
+      radial-gradient(48rem 24rem at 100% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;

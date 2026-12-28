@@ -1,9 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarDays, House, LayoutGrid, ListOrdered, PanelLeftClose, PanelLeftOpen, Plus, Settings, Stethoscope, Users } from "lucide-react";
+import { CalendarDays, House, LayoutGrid, ListOrdered, Plus, Settings, Stethoscope, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { ThemeMenu } from "@/components/theme-picker";
 import { cn } from "@/lib/utils";
 
 const sidebar = [
@@ -21,20 +21,6 @@ const tabs = [
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
-// Remembers whether the desktop sidebar is open, across pages and reloads.
-const KEY = "sidebar-open";
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
-function setOpen(open: boolean) {
-  localStorage.setItem(KEY, String(open));
-  listeners.forEach((l) => l());
-}
-
 const addButton = "absolute -top-6 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full shadow-lg";
 
 export function AppShell({ active, onAdd, children }: {
@@ -43,61 +29,48 @@ export function AppShell({ active, onAdd, children }: {
   onAdd?: () => void;
   children: React.ReactNode;
 }) {
-  const open = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) !== "false", () => true);
-  const row = cn(
-    "flex h-10 shrink-0 items-center rounded-xl text-sm focus-visible:outline-2 focus-visible:outline-ring",
-    open ? "w-full gap-3 px-3" : "w-10 justify-center",
-  );
-
-  const sideLink = (href: (typeof sidebar)[number]["href"] | "/settings", label: string, Icon: typeof House) => (
+  const navLink = (href: (typeof sidebar)[number]["href"] | "/settings", label: string, Icon: typeof House, iconOnly = false) => (
     <Link
       key={href}
       href={href}
-      title={open ? undefined : label}
+      title={iconOnly ? label : undefined}
       aria-current={active === href ? "page" : undefined}
       className={cn(
-        row,
-        "text-sidebar-foreground hover:bg-sidebar-accent",
-        active === href && "bg-sidebar-accent font-bold text-sidebar-accent-foreground shadow-sm",
+        "flex h-9 shrink-0 items-center justify-center gap-2 rounded-full text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring",
+        iconOnly ? "w-10 border bg-card" : "px-3 lg:px-5",
+        active === href ? "shine font-semibold text-primary-foreground" : "font-medium text-sidebar-foreground hover:bg-card hover:text-primary",
       )}
     >
-      <Icon className="size-[18px] shrink-0" />
-      <span className={cn(!open && "sr-only")}>{label}</span>
+      {iconOnly && <Icon className="size-[18px]" />}
+      <span className={cn(iconOnly && "sr-only")}>{label}</span>
     </Link>
   );
 
   return (
-    <div className={cn("min-h-dvh", open ? "md:pl-[220px]" : "md:pl-20")}>
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 hidden flex-col items-center gap-4 overflow-y-auto border-r bg-sidebar py-4 md:flex",
-          open ? "w-[220px] px-3" : "w-20",
-        )}
-      >
-        <div className={cn("flex items-center gap-3", open && "w-full")}>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 hidden border-b border-border/70 bg-card/75 backdrop-blur-xl md:block">
+        <div className="mx-auto flex w-full max-w-[1360px] items-center gap-4 px-6 py-2">
+        <div className="flex shrink-0 items-center gap-3">
           <Logo className="size-9 shrink-0" />
-          {open && <span className="truncate text-base font-black">Clinic Queue</span>}
+          <span className="hidden text-lg font-bold tracking-tight lg:block">Clinic Queue</span>
         </div>
-        <nav aria-label="Main" className={cn("flex flex-1 flex-col items-center gap-2", open && "w-full")}>
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            aria-label={open ? "Close menu" : "Open menu"}
-            title={open ? undefined : "Open menu"}
-            className={cn(row, "text-sidebar-foreground hover:bg-sidebar-accent")}
-          >
-            {open ? <PanelLeftClose className="size-[18px] shrink-0" /> : <PanelLeftOpen className="size-[18px] shrink-0" />}
-            {open && <span>Close menu</span>}
-          </button>
-          {sidebar.map((item) => sideLink(item.href, item.label, item.icon))}
-          <div className={cn("mt-auto border-t pt-4", open && "w-full")}>{sideLink("/settings", "Settings", Settings)}</div>
+        <nav aria-label="Main" className="flex min-w-0 flex-1 justify-center">
+          <div className="flex gap-1 rounded-full bg-muted/80 p-1">
+            {sidebar.map((item) => navLink(item.href, item.label, item.icon))}
+          </div>
         </nav>
-      </aside>
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeMenu />
+          {navLink("/settings", "Settings", Settings, true)}
+        </div>
+        </div>
+      </header>
 
       {children}
 
+      {/* some mobile browsers and extensions add inline styles to bottom bars before React loads */}
       <nav
+        suppressHydrationWarning
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >

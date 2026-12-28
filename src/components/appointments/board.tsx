@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarPlus, Search } from "lucide-react";
+import { CalendarCheck, CalendarDays, CalendarPlus, CircleCheck, Clock } from "lucide-react";
+import { focus, outlineButton, SearchInput } from "@/components/controls";
 import { doctors } from "@/components/dashboard/data";
 import { Panel } from "@/components/dashboard/parts";
 import { PageShell } from "@/components/page-shell";
 import { Picker } from "@/components/picker";
+import { Stats } from "@/components/stats";
 import { Toast, type ToastData } from "@/components/toast";
 import { useHashAction } from "@/components/use-hash-action";
 import { formatDate } from "@/lib/format";
@@ -20,7 +22,6 @@ const groups = [
   { label: "Afternoon", from: "12:00", to: "17:00" },
   { label: "Evening", from: "17:00", to: "24:00" },
 ];
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function AppointmentBoard() {
   const all = useStore(appointmentStore);
@@ -50,58 +51,63 @@ export function AppointmentBoard() {
     .filter((a) => (!onlyUnconfirmed || !unconfirmed || a.status === "pending") && `${a.name} ${a.phone}`.toLowerCase().includes(text))
     .sort(byTime);
 
+  const count = (status: string) => ofDay.filter((a) => a.status === status).length;
+  const filtering = onlyUnconfirmed && unconfirmed > 0;
+  const stats = [
+    { label: "Booked", value: total, icon: CalendarDays, tone: "bg-soft text-primary" },
+    { label: "Confirmed", value: count("confirmed"), icon: CalendarCheck, tone: "bg-success-soft text-success" },
+    {
+      label: "Unconfirmed", value: unconfirmed, icon: Clock, tone: "bg-warning-soft text-warning-foreground",
+      hint: unconfirmed ? (filtering ? "showing only" : "tap to filter") : undefined,
+      toggle: { pressed: filtering, disabled: !unconfirmed, onClick: () => setOnlyUnconfirmed(!onlyUnconfirmed) },
+    },
+    { label: "Checked in", value: count("arrived"), icon: CircleCheck, tone: "bg-soft text-primary" },
+  ];
+
   return (
     <PageShell active="/appointments" title="Appointments" onNewAppointment={openDrawer}>
-      <div className="flex flex-wrap items-center gap-2 md:gap-4">
-        <div role="group" aria-label="Day" className="grid w-full grid-cols-7 gap-1 md:w-auto md:gap-2">
+      <Stats items={stats} />
+
+      <Panel className="flex flex-col gap-3 md:p-4">
+        <div role="group" aria-label="Day" className="grid grid-cols-7 gap-1 md:gap-2">
           {days.map((d) => {
-            const count = ofDoctor.filter((a) => a.date === d && a.status !== "cancelled").length;
+            const booked = ofDoctor.filter((a) => a.date === d && a.status !== "cancelled").length;
             const selected = d === date;
             return (
               <button
                 key={d} type="button" aria-pressed={selected} onClick={() => setDate(d)}
-                aria-label={`${formatDate(d, { weekday: "long", day: "numeric", month: "long" })}, ${count} appointments`}
+                aria-label={`${formatDate(d, { weekday: "long", day: "numeric", month: "long" })}, ${booked} appointments`}
                 className={cn(
-                  "flex h-16 min-w-0 flex-col items-center justify-center rounded-xl border transition-colors duration-200 ease-out md:w-14",
-                  focus, selected ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-soft",
+                  "flex h-[72px] min-w-0 flex-col items-center justify-center rounded-xl border transition-all duration-200 ease-out",
+                  focus, selected ? "shine border-transparent text-primary-foreground" : "bg-card hover:border-mid hover:bg-soft/60",
                 )}
               >
-                <span className="text-xs leading-4">{formatDate(d, { weekday: "short" })}</span>
-                <span className="text-base leading-5 font-bold tabular-nums">{formatDate(d, { day: "numeric" })}</span>
-                <span className="text-xs leading-4 font-semibold">{count || "–"}</span>
+                <span className="text-xs leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>
+                <span className="text-lg leading-6 font-bold">{formatDate(d, { day: "numeric" })}</span>
+                <span className={cn("text-[11px] leading-4 whitespace-nowrap", !selected && (booked ? "font-semibold text-primary" : "text-muted-foreground"))}>
+                  {booked || "–"}<span className="hidden md:inline">{booked ? " booked" : ""}</span>
+                </span>
               </button>
             );
           })}
         </div>
-        <Picker
-          label="Doctor" value={doctorId} onChange={setDoctorId} className="md:w-40"
-          options={[{ value: "all", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]}
-        />
-        <label className="flex h-11 min-w-48 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:outline-2 focus-within:outline-ring md:h-10">
-          <Search className="size-[18px] shrink-0 text-muted-foreground" />
-          <input
-            type="search" aria-label="Search by name or mobile" placeholder="Name or mobile" value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+          <SearchInput label="Search by name or mobile" value={query} onChange={setQuery} className="flex-1" />
+          <Picker
+            label="Doctor" value={doctorId} onChange={setDoctorId} className="md:w-48"
+            options={[{ value: "all", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]}
           />
-        </label>
-      </div>
-
-      <p className="-my-2 flex items-center gap-1 text-[13px] text-muted-foreground">
-        {total} appointment{total === 1 ? "" : "s"} ·
-        <button
-          type="button" aria-pressed={onlyUnconfirmed && !!unconfirmed} disabled={!unconfirmed} onClick={() => setOnlyUnconfirmed(!onlyUnconfirmed)}
-          className={cn("min-h-11 rounded-full px-2 font-bold underline underline-offset-4 disabled:no-underline md:min-h-8", focus, onlyUnconfirmed && unconfirmed ? "bg-warning-soft text-warning-foreground" : "hover:text-foreground")}
-        >
-          {unconfirmed} unconfirmed
-        </button>
-      </p>
+        </div>
+      </Panel>
 
       <Panel className="p-2 md:p-4">
         {!rows.length && (
           <div className="flex flex-col items-center gap-4 py-8">
+            <span className="flex size-14 items-center justify-center rounded-full bg-soft text-primary">
+              <CalendarDays aria-hidden className="size-6" />
+            </span>
             <p className="font-semibold">No appointments</p>
-            <button type="button" onClick={openDrawer} className={cn("flex h-11 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-bold hover:bg-soft md:h-10", focus)}>
+            <button type="button" onClick={openDrawer} className={outlineButton}>
               <CalendarPlus className="size-[18px]" /> New appointment
             </button>
           </div>
@@ -110,7 +116,10 @@ export function AppointmentBoard() {
           const items = rows.filter((a) => a.time >= g.from && a.time < g.to);
           return items.length ? (
             <section key={g.label}>
-              <h2 className="px-2 pt-2 pb-1 text-xs font-bold text-muted-foreground uppercase">{g.label}</h2>
+              <h2 className="flex items-center gap-2 px-2 pt-3 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {g.label}
+                <span className="rounded-full bg-muted px-2 leading-5">{items.length}</span>
+              </h2>
               <AppointmentList items={items} highlight={highlight} />
             </section>
           ) : null;

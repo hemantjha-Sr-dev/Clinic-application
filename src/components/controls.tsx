@@ -1,10 +1,27 @@
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90";
-export const softButton =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground hover:bg-secondary/70";
+export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const button = cn("flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 md:h-10", focus);
+export const primaryButton = cn(button, "shine text-primary-foreground hover:brightness-110");
+export const outlineButton = cn(button, "border border-input bg-card hover:border-mid hover:bg-soft");
+
 const control = "w-full min-w-0 rounded-xl border border-input bg-card px-4 py-3";
+
+export function SearchInput({ label, value, onChange, className }: {
+  label: string; value: string; onChange: (value: string) => void; className?: string;
+}) {
+  return (
+    <label className={cn("flex h-11 min-w-48 items-center gap-2 rounded-full border border-input bg-muted/40 px-4 transition-colors focus-within:bg-card focus-within:outline-2 focus-within:outline-ring md:h-10", className)}>
+      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <input
+        type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+      />
+    </label>
+  );
+}
 
 export function Field({ label, error, className, ...props }: React.ComponentProps<"input"> & { label: string; error?: string }) {
   return (
