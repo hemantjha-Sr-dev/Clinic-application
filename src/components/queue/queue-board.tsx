@@ -40,7 +40,6 @@ export function QueueBoard() {
   const openDrawer = useCallback(() => setAdding(true), []);
   const closeToast = useCallback(() => setToast(null), []);
 
-
   useHashAction("#add", openDrawer);
   // /queue#iyer opens that doctor's queue
   useEffect(() => {
@@ -105,7 +104,7 @@ export function QueueBoard() {
   };
 
   return (
-    <AppShell active="/queue" onAdd={() => setAdding(true)}>
+    <AppShell active="/queue" onAdd={openDrawer}>
       <main className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:overflow-hidden xl:py-3 xl:*:shrink-0")}>
         <PageHeader
           title="Queue"

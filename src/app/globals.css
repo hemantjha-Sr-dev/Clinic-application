@@ -28,24 +28,11 @@
   --color-hero-panel: var(--hero-panel);
   --radius-card: 1rem;
   --radius-sheet: 1.75rem;
-  --radius-hero: 1.5rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--app-font);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -62,13 +49,10 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* Light theme only. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
@@ -110,19 +94,7 @@
   --hero-to: #145C56;
   --hero-foreground: #FFFFFF;
   --hero-panel: rgb(0 0 0 / 12%);
-  --chart-1: #1B7A72;
-  --chart-2: #1E8A4C;
-  --chart-3: #F29F3D;
-  --chart-4: #C0362C;
-  --chart-5: #7FBFB9;
-  --sidebar: #FFFFFF;
   --sidebar-foreground: #55606E;
-  --sidebar-primary: #1B7A72;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E2F2F0;
-  --sidebar-accent-foreground: #1B7A72;
-  --sidebar-border: #DAE8E8;
-  --sidebar-ring: #1B7A72;
 }
 
 /* Glossy primary surface: brand gradient, top highlight and a soft coloured shadow. */

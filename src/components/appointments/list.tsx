@@ -27,6 +27,9 @@ const action = cn("h-11 w-24 rounded-full text-[13px] font-bold whitespace-nowra
 // cards below 768px; one 56px line above, with a doctor column once the card is wide enough
 export const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 md:h-16 md:grid-cols-[72px_minmax(0,1fr)_116px_96px_44px] md:py-0 md:@3xl:grid-cols-[88px_minmax(0,1fr)_150px_132px_104px_44px]";
 
+// a fixed ref callback runs once when the row gets it, not on every render, so it never pulls the scroll back
+const reveal = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: "nearest" });
+
 export function AppointmentList({ items, highlight }: { items: Appointment[]; highlight?: number | null }) {
   const all = useStore(appointmentStore);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
@@ -53,7 +56,7 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
           return (
             <li
               key={a.id}
-              ref={(el) => { if (a.id === highlight) el?.scrollIntoView({ block: "nearest" }); }}
+              ref={a.id === highlight ? reveal : undefined}
               className={cn(
                 columns,
                 "snap-end rounded-xl border border-transparent bg-soft/40 px-3 xl:h-14 xl:min-h-0 xl:py-1 transition-colors duration-200 ease-out hover:bg-soft",

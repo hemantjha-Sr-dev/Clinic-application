@@ -9,11 +9,12 @@ const config = { patients: { label: "Patients", color: "var(--primary)" } } sati
 
 const hourLabel = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
 
+// built once: the sample figures never change, so the chart gets the same array on every queue update
+const now = Number(NOW.split(":")[0]);
+const data = hourly.map((h) => ({ time: hourLabel(h.hour), patients: h.hour <= now ? h.patients : null }));
+
 /** Patients per hour. Hours after now stay on the axis with no value. */
 export function HourlyChart() {
-  const now = Number(NOW.split(":")[0]);
-  const data = hourly.map((h) => ({ time: hourLabel(h.hour), patients: h.hour <= now ? h.patients : null }));
-
   return (
     <ChartContainer config={config} className="aspect-auto h-full w-full">
       <AreaChart accessibilityLayer data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
