@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +27,13 @@ export function SearchInput({ label, value, onChange, className }: {
 }
 
 export function Field({ label, error, className, ...props }: React.ComponentProps<"input"> & { label: string; error?: string }) {
+  const id = useId();
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1.5 text-sm font-medium", className)}>
-      {label}
-      <input className={cn(control, "text-base font-normal")} aria-invalid={!!error} {...props} />
-      {error && <span className="text-destructive">{error}</span>}
-    </label>
+    <div className={cn("flex min-w-0 flex-col gap-1.5 text-sm font-medium", className)}>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className={cn(control, "text-base font-normal")} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} {...props} />
+      {error && <span id={`${id}-error`} className="text-destructive">{error}</span>}
+    </div>
   );
 }
 
