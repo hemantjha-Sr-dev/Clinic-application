@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { CalendarDays, Siren, Stethoscope, Users } from "lucide-react";
+import { Activity, ChartLine, CalendarDays, Siren, Stethoscope, Users } from "lucide-react";
 import { focus } from "@/components/controls";
 import { appointmentStore, byTime, checkIn, confirm, TODAY } from "@/components/appointments/store";
 import { PageHeader, pageContent } from "@/components/page-shell";
@@ -11,7 +11,9 @@ import { formatTime } from "@/lib/format";
 import { userName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { HourlyChart, StatusDonut } from "./charts";
+import { StatusDonut } from "./charts";
+import { HourlyChart } from "./hourly-chart";
+import { SeenGauge } from "./seen-gauge";
 import { doctorById } from "./data";
 import { sumBy, useDoctors } from "./live";
 import { Initials, Panel } from "./parts";
@@ -37,20 +39,20 @@ function Emergencies({ doctors }: { doctors: Doctors }) {
   );
 
   return (
-    <Panel className="md:p-4">
-      <CardTitle icon={Siren}>Emergencies</CardTitle>
+    <Panel className="flex flex-col md:p-4 xl:min-h-0 xl:flex-1">
+      <CardTitle icon={Siren} href="/queue">Emergencies</CardTitle>
       {list.length ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2 xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
           {list.map(({ doctor, patient, callable }) => (
-            <li key={`${doctor.id}-${patient.token}`} className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 py-2 pr-2 pl-3">
+            <li key={`${doctor.id}-${patient.token}`} className="flex max-h-16 flex-1 items-center gap-2 rounded-xl bg-destructive/5 py-1 pr-2 pl-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{patient.name}</p>
-                <p className="text-xs text-muted-foreground">{patient.note} · {doctor.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{patient.note} · {doctor.name}</p>
               </div>
               {callable && (
                 <button
                   type="button" onClick={() => callNext(doctor.id)} aria-label={`Call ${patient.name} now`}
-                  className={cn("h-11 shrink-0 rounded-full bg-destructive px-3 text-xs font-bold text-destructive-foreground md:h-9", focus)}
+                  className={cn("h-11 shrink-0 rounded-full bg-destructive px-3 text-xs font-bold text-destructive-foreground md:h-7", focus)}
                 >
                   Call now
                 </button>
@@ -79,7 +81,7 @@ function Summary({ doctors }: { doctors: Doctors }) {
       <ul className="flex flex-col gap-1.5">
         {rows.map(({ href, label, value, note, icon: Icon }) => (
           <li key={href}>
-            <Link href={href} className={cn("flex items-center gap-3 rounded-xl border bg-soft/30 px-3 py-2 transition-colors hover:border-mid hover:bg-soft short:py-1", focus)}>
+            <Link href={href} className={cn("flex items-center gap-3 rounded-xl border bg-soft/30 px-3 py-1.5 transition-colors hover:border-mid hover:bg-soft short:py-1", focus)}>
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft text-primary">
                 <Icon aria-hidden className="size-4" />
               </span>
@@ -158,12 +160,12 @@ function Appointments() {
     .sort(byTime)
     .slice(0, 4);
   return (
-    <Panel className="min-w-0 md:p-4">
+    <Panel className="flex min-w-0 flex-col md:p-4">
       <CardTitle icon={CalendarDays} href="/appointments">Appointments</CardTitle>
       {open.length ? (
-        <ul className="divide-y">
+        <ul className="flex flex-1 flex-col gap-2">
           {open.map((a) => (
-            <li key={a.id} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 xl:py-1.5 transition-colors hover:bg-soft/50">
+            <li key={a.id} className="flex max-h-16 min-h-11 flex-1 items-center gap-2.5 rounded-xl bg-soft/40 px-3 py-1 transition-colors hover:bg-soft">
               <p className="w-16 shrink-0 text-xs font-bold">{formatTime(a.time)}</p>
               <Initials name={a.name} className="size-8 text-[11px]" />
               <div className="min-w-0 flex-1">
@@ -174,8 +176,8 @@ function Appointments() {
                 type="button" onClick={() => (a.status === "pending" ? confirm(a.id) : checkIn(a))}
                 aria-label={`${a.status === "pending" ? "Confirm" : "Check in"} ${a.name}`}
                 className={cn(
-                  "h-11 shrink-0 rounded-full px-3 text-xs font-bold md:h-8",
-                  a.status === "pending" ? "bg-warning-soft text-warning-foreground" : "bg-soft text-primary",
+                  "h-11 w-20 shrink-0 rounded-full text-xs font-bold md:h-7",
+                  a.status === "pending" ? "bg-warning-soft text-warning-foreground" : "bg-card text-primary shadow-xs",
                   focus,
                 )}
               >
@@ -200,25 +202,29 @@ function Analytics({ doctors }: { doctors: Doctors }) {
 
   return (
     <Panel className="flex min-w-0 flex-col md:p-4">
-      <CardTitle icon={Users}>Patient analytics</CardTitle>
-      <div className="flex flex-1 items-center gap-4">
-        <div className="relative size-28 shrink-0 2xl:size-40">
+      <CardTitle icon={Users} href="/patients">Patient analytics</CardTitle>
+      <div className="flex min-h-0 flex-1 items-center justify-center py-1">
+        <div className="relative size-28 shrink-0">
           <StatusDonut statuses={statuses} />
           <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-xl leading-6 font-bold">
             {total}<span className="text-[11px] font-medium text-muted-foreground">total</span>
           </p>
         </div>
-        <ul className="min-w-0 flex-1 text-sm">
-          {statuses.map((s) => (
-            <li key={s.label} className="flex items-center gap-2 py-1 short:py-0.5">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">{s.label}</span>
-              <span className="font-bold">{s.count}</span>
-              <span className="w-9 shrink-0 text-right text-xs text-muted-foreground">{total ? Math.round((s.count / total) * 100) : 0}%</span>
-            </li>
-          ))}
-        </ul>
       </div>
+      <ul className="grid grid-cols-2 gap-2">
+        {statuses.map((s) => (
+          <li key={s.label} className="rounded-xl bg-soft/40 px-3 py-1.5">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
+              <span className="truncate">{s.label}</span>
+            </p>
+            <p className="flex items-baseline justify-between gap-1">
+              <span className="text-lg leading-6 font-bold">{s.count}</span>
+              <span className="text-[11px] text-muted-foreground">{total ? Math.round((s.count / total) * 100) : 0}%</span>
+            </p>
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }
@@ -226,45 +232,48 @@ function Analytics({ doctors }: { doctors: Doctors }) {
 /** How much of today's list has been seen. */
 function ClinicStatus({ doctors }: { doctors: Doctors }) {
   const seen = sumBy(doctors, (d) => d.done);
-  const total = seen + sumBy(doctors, (d) => d.skipped + d.waiting.length + (d.current ? 1 : 0));
-  const percent = total ? Math.round((seen / total) * 100) : 0;
+  const waiting = sumBy(doctors, (d) => d.waiting.length);
+  const skipped = sumBy(doctors, (d) => d.skipped);
+  const total = seen + waiting + skipped + sumBy(doctors, (d) => (d.current ? 1 : 0));
 
   return (
-    <section aria-label="Clinic status" className="shine flex items-center gap-3 rounded-card p-4 text-hero-foreground">
-      <div className="min-w-0 flex-1">
-        <h2 className="font-semibold tracking-tight">Clinic status</h2>
-        <p className="mt-1 text-xs">{seen} of {total} patients seen today</p>
+    <Panel className="flex flex-col md:p-4">
+      <CardTitle icon={Activity} href="/queue">Clinic status</CardTitle>
+      <div className="h-32 xl:h-auto xl:min-h-24 xl:flex-1">
+        <SeenGauge percent={total ? Math.round((seen / total) * 100) : 0} />
       </div>
-      <div className="relative size-20 shrink-0">
-        <svg viewBox="0 0 36 36" aria-hidden className="size-full -rotate-90 fill-none stroke-hero-foreground stroke-[3.5]">
-          <circle cx="18" cy="18" r="15" className="opacity-25" />
-          <circle cx="18" cy="18" r="15" pathLength="100" strokeDasharray={`${percent} 100`} strokeLinecap="round" />
-        </svg>
-        <p className="absolute inset-0 flex items-center justify-center text-base font-bold">{percent}%</p>
-      </div>
-    </section>
+      <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
+        {[["Seen", seen], ["Waiting", waiting], ["Skipped", skipped]].map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse rounded-xl bg-soft/40 px-1 py-1.5">
+            <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg leading-6 font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
   );
 }
 
 function NowServing({ doctors }: { doctors: Doctors }) {
   return (
-    <Panel className="md:p-4">
+    // on desktop it ends level with the queue card beside it
+    <Panel className="flex flex-col md:p-4 xl:h-[25.625rem]">
       <CardTitle icon={Stethoscope} href="/doctors">Now serving</CardTitle>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-1 flex-col gap-2">
         {doctors.map((d) => (
-          <li key={d.id} className="rounded-xl border xl:p-2.5 bg-linear-to-b from-card to-soft/35 p-3 transition-all duration-200 hover:border-mid hover:shadow-md">
-            <div className="flex items-center gap-3">
-              <Initials name={d.name} />
+          <li key={d.id} className="flex flex-1 flex-col justify-center gap-2 rounded-xl bg-soft/40 px-3 py-2 transition-colors hover:bg-soft">
+            <div className="flex items-center gap-2.5">
+              <Initials name={d.name} className="size-9" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{d.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{d.room} · {d.waiting.length} waiting</p>
               </div>
-              <p className="text-2xl font-bold text-primary"><span className="sr-only">Token </span>{d.serving ?? "–"}</p>
+              <p className="flex h-10 min-w-11 items-center justify-center rounded-lg bg-card px-2 text-xl font-bold text-primary shadow-xs"><span className="sr-only">Token </span>{d.serving ?? "–"}</p>
             </div>
             <button
               type="button" onClick={() => callNext(d.id)} disabled={d.serving === undefined && !d.waiting.length}
               aria-label={`Call next for ${d.name}`}
-              className={cn("mt-2 h-11 w-full xl:mt-1.5 xl:h-7 rounded-full border border-primary/25 bg-card text-xs font-semibold text-primary transition-all duration-200 hover:border-transparent hover:bg-primary hover:text-primary-foreground active:scale-[0.98] disabled:opacity-50 md:h-8", focus)}
+              className={cn("h-11 w-full rounded-full bg-card text-xs font-bold text-primary shadow-xs transition-all duration-200 hover:bg-primary hover:text-primary-foreground active:scale-[0.98] disabled:opacity-50 md:h-7", focus)}
             >
               Call next
             </button>
@@ -294,16 +303,19 @@ export function Dashboard() {
             <Analytics doctors={doctors} />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 order-1 lg:order-2 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2 xl:*:shrink-0 xl:*:nth-2:grow">
-          <Summary doctors={doctors} />
-          <Emergencies doctors={doctors} />
+        <div className="flex min-w-0 flex-col gap-4 order-1 lg:order-2 xl:order-none xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2 xl:*:shrink-0 xl:*:last:grow">
+          {/* on desktop these two end level with the queue card */}
+          <div className="flex flex-col gap-4 xl:h-[25.625rem] xl:gap-3">
+            <Summary doctors={doctors} />
+            <Emergencies doctors={doctors} />
+          </div>
           <ClinicStatus doctors={doctors} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 order-3 xl:order-none xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2 xl:*:shrink-0 xl:*:last:grow">
           <NowServing doctors={doctors} />
           <Panel className="flex flex-col md:p-4">
-            <h2 className="font-semibold tracking-tight">Patients per hour</h2>
-            <div className="mt-3 h-40 xl:mt-1 xl:h-auto xl:min-h-28 xl:flex-1">
+            <CardTitle icon={ChartLine}>Patients per hour</CardTitle>
+            <div className="h-48 xl:h-auto xl:min-h-28 xl:flex-1">
               <HourlyChart />
             </div>
           </Panel>

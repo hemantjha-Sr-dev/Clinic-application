@@ -179,7 +179,7 @@ export function QueueBoard() {
           </div>
         </section>
 
-        <Panel className="flex flex-col gap-2 p-2 md:p-4 xl:min-h-0 xl:!shrink xl:overflow-y-auto">
+        <Panel className="flex flex-col gap-2 p-2 md:p-4 xl:min-h-0 xl:!shrink xl:grow xl:py-3">
           <Tabs compact label="Queue status" options={tabs} value={tab} onChange={setTab} />
           {!rows.length && (
             tab === "waiting" ? (
@@ -191,7 +191,14 @@ export function QueueBoard() {
               </div>
             ) : <p className="py-8 text-center text-sm text-muted-foreground">No {tab} tokens.</p>
           )}
-          <ul className="flex flex-col divide-y">
+          {rows.length > 0 && (
+            <div aria-hidden className="hidden items-center gap-4 border-b px-2 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:flex">
+              <span className="w-9 text-center">Token</span><span className="flex-1">Patient</span>
+              {tab === "waiting" && <span>Wait</span>}
+              {tab !== "done" && <span className="w-11 text-center">More</span>}
+            </div>
+          )}
+          <ul className="flex flex-col gap-1.5 xl:min-h-0 xl:snap-y xl:overflow-y-auto">
             {rows.map((e, i) => {
               const urgent = tab === "waiting" && e.emergency;
               const wait = (i + 1) * MINUTES_PER_PATIENT;
@@ -199,12 +206,12 @@ export function QueueBoard() {
                 <li
                   key={e.token}
                   className={cn(
-                    "flex h-[52px] shrink-0 items-center gap-2 overflow-hidden px-2 motion-safe:transition-[height,opacity] motion-safe:duration-[250ms] md:gap-4",
-                    urgent ? "rounded-lg bg-destructive/10" : "hover:bg-muted/60",
+                    "flex h-13 shrink-0 snap-end items-center xl:h-12 gap-2 overflow-hidden rounded-xl px-2 motion-safe:transition-[height,opacity] motion-safe:duration-[250ms] md:gap-4",
+                    urgent ? "bg-destructive/10" : "bg-soft/40 hover:bg-soft",
                     tab === "waiting" && leaving === e.token && "h-0 opacity-0",
                   )}
                 >
-                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-bold tabular-nums", urgent ? "bg-destructive text-destructive-foreground" : "bg-soft")}>
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-bold tabular-nums", urgent ? "bg-destructive text-destructive-foreground" : "bg-card text-primary shadow-xs")}>
                     {e.token}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
