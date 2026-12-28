@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-theme="dark"] *));
 /* Wide but low screens, such as 1366×768 laptops in a browser. */
 @custom-variant short (@media (min-width: 80rem) and (max-height: 46rem));
 
@@ -71,10 +71,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light theme only. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
+/* Clinical teal, light (default) and dark. Teal: waiting and primary. Green: done. Amber: skipped, unconfirmed. Red: emergency. */
 :root {
   color-scheme: light;
-  --app-font: var(--font-inter);
+  --app-font: var(--font-jakarta), var(--font-devanagari);
   --radius: 0.625rem;
   --background: #F3F8F8;
   --foreground: #17212E;
@@ -125,47 +125,36 @@
   --sidebar-ring: #1B7A72;
 }
 
-/* Colour themes, all light. Status colours (green, amber, red) stay the same in each. */
-[data-theme="teal"] {
-  --primary: #1B7A72; --ring: #1B7A72; --link: #1B7A72; --chart-1: #1B7A72; --sidebar-primary: #1B7A72; --sidebar-accent-foreground: #1B7A72; --sidebar-ring: #1B7A72;
-  --hero-from: #1B7A72; --hero-to: #145C56;
-  --background: #F3F8F8; --soft: #E2F2F0; --secondary: #E2F2F0; --accent: #E2F2F0; --sidebar-accent: #E2F2F0;
-  --mid: #7FBFB9; --chart-5: #7FBFB9; --muted: #EDF3F3; --border: #E1ECEC; --sidebar-border: #E1ECEC; --input: #C6DADA;
-  --banner: #D3EDEA; --banner-foreground: #0C3B37;
-}
-[data-theme="ocean"] {
-  --primary: #0369A1; --ring: #0369A1; --link: #0369A1; --chart-1: #0369A1; --sidebar-primary: #0369A1; --sidebar-accent-foreground: #0369A1; --sidebar-ring: #0369A1;
-  --hero-from: #0369A1; --hero-to: #075985;
-  --background: #F4F9FD; --soft: #E0F2FE; --secondary: #E0F2FE; --accent: #E0F2FE; --sidebar-accent: #E0F2FE;
-  --mid: #7DC4EA; --chart-5: #7DC4EA; --muted: #EDF3F8; --border: #E0EAF2; --sidebar-border: #E0EAF2; --input: #C7D9E8;
-  --banner: #D3EBFB; --banner-foreground: #0B3550;
-}
-[data-theme="indigo"] {
-  --primary: #4F46E5; --ring: #4F46E5; --link: #4F46E5; --chart-1: #4F46E5; --sidebar-primary: #4F46E5; --sidebar-accent-foreground: #4F46E5; --sidebar-ring: #4F46E5;
-  --hero-from: #4F46E5; --hero-to: #3730A3;
-  --background: #F6F7FD; --soft: #EAEBFE; --secondary: #EAEBFE; --accent: #EAEBFE; --sidebar-accent: #EAEBFE;
-  --mid: #A5AAF3; --chart-5: #A5AAF3; --muted: #EFF0F8; --border: #E5E6F3; --sidebar-border: #E5E6F3; --input: #D0D2EA;
-  --banner: #E0E2FD; --banner-foreground: #232069;
-}
-[data-theme="green"] {
-  --primary: #047857; --ring: #047857; --link: #047857; --chart-1: #047857; --sidebar-primary: #047857; --sidebar-accent-foreground: #047857; --sidebar-ring: #047857;
-  --hero-from: #047857; --hero-to: #065F46;
-  --background: #F4FAF6; --soft: #DFF5E8; --secondary: #DFF5E8; --accent: #DFF5E8; --sidebar-accent: #DFF5E8;
-  --mid: #7FCBA8; --chart-5: #7FCBA8; --muted: #ECF5F0; --border: #DFEDE5; --sidebar-border: #DFEDE5; --input: #C3DCCF;
-  --banner: #D1F0DF; --banner-foreground: #0A3D2C;
-}
-[data-theme="lavender"] {
-  --primary: #7C3AED; --ring: #7C3AED; --link: #7C3AED; --chart-1: #7C3AED; --sidebar-primary: #7C3AED; --sidebar-accent-foreground: #7C3AED; --sidebar-ring: #7C3AED;
-  --hero-from: #7C3AED; --hero-to: #5B21B6;
-  --background: #F9F7FD; --soft: #F0EAFD; --secondary: #F0EAFD; --accent: #F0EAFD; --sidebar-accent: #F0EAFD;
-  --mid: #C0A6F5; --chart-5: #C0A6F5; --muted: #F2EFF8; --border: #EAE4F4; --sidebar-border: #EAE4F4; --input: #DAD0EC;
-  --banner: #E9DFFC; --banner-foreground: #35136B;
+/* Dark clinical teal. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0C1514; --foreground: #E6F0EF; --card: #132120; --card-foreground: #E6F0EF; --popover: #172826; --popover-foreground: #E6F0EF;
+  --primary: #4CC2B6; --primary-foreground: #05201D; --ring: #4CC2B6; --link: #4CC2B6;
+  --secondary: #1B3331; --secondary-foreground: #E6F0EF; --accent: #1B3331; --accent-foreground: #E6F0EF; --soft: #1B3331;
+  --muted: #182A28; --muted-foreground: #9DB2B0; --border: #243937; --input: #325350; --mid: #2F6F69;
+  --destructive: #F87168; --destructive-foreground: #2B0705;
+  --success: #4FCB85; --success-soft: #143524; --warning: #F2AC55; --warning-foreground: #FFC785; --warning-soft: #3A2A12;
+  --banner: #16403B; --banner-foreground: #CDEFEB;
+  --hero-from: #1B7A72; --hero-to: #125049; --hero-foreground: #FFFFFF;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 28px -12px rgb(0 0 0 / 45%);
+  --chart-1: #4CC2B6; --chart-2: #4FCB85; --chart-3: #F2AC55; --chart-4: #F87168; --chart-5: #2F6F69;
+  --sidebar: #132120; --sidebar-foreground: #9DB2B0; --sidebar-primary: #4CC2B6; --sidebar-primary-foreground: #05201D;
+  --sidebar-accent: #1B3331; --sidebar-accent-foreground: #4CC2B6; --sidebar-border: #243937; --sidebar-ring: #4CC2B6;
 }
 
 /* Glossy primary surface: brand gradient, top highlight and a soft coloured shadow. */
 @utility shine {
   background-image: linear-gradient(135deg, var(--hero-from), var(--hero-to));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 6px 16px -6px color-mix(in srgb, var(--hero-to) 55%, transparent);
+}
+
+/* The page background. Fixed to the window, so the sticky header blends into the page. */
+@utility page-wash {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 28rem at 8% -8%, color-mix(in srgb, var(--mid) 24%, transparent), transparent),
+    radial-gradient(48rem 24rem at 100% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent);
+  background-attachment: fixed;
 }
 
 /* Outline and lift for every card, so it stands apart from the page. */
@@ -186,11 +175,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground tabular-nums;
-    background-image:
-      radial-gradient(60rem 28rem at 8% -8%, color-mix(in srgb, var(--mid) 24%, transparent), transparent),
-      radial-gradient(48rem 24rem at 100% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent);
-    background-attachment: fixed;
+    @apply page-wash text-foreground tabular-nums;
   }
   html {
     @apply font-sans;

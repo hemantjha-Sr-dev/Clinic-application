@@ -5,7 +5,7 @@ import { focus, outlineButton, primaryButton } from "./controls";
 /** A selectable card or chip inside a drawer. */
 export const choice = (selected: boolean) =>
   cn("border transition-all duration-150", focus,
-    selected ? "shine border-transparent text-primary-foreground" : "bg-card hover:border-mid hover:bg-soft/60");
+    selected ? "shine border-transparent text-hero-foreground" : "bg-card hover:border-mid hover:bg-soft/60");
 
 /** Right side panel with a titled header. Put DrawerBody and DrawerFooter inside. */
 export function Drawer({ open, onClose, icon: Icon, title, description, initialFocus, children }: {

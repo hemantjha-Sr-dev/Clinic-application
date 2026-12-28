@@ -1,30 +1,46 @@
 import type { Metadata } from "next";
-import { doctors } from "@/components/dashboard/data";
+import Link from "next/link";
+import { Suspense } from "react";
 import { Logo } from "@/components/logo";
+import { TvBoard } from "@/components/tv-board";
+import { dictionaries } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "TV display · Clinic Queue" };
 
-// Token numbers only: patient names are never shown on a public screen.
-export default function TvPage() {
+const languages = [{ id: "en", label: "English" }, { id: "hi", label: "हिन्दी" }] as const;
+
+export default function TvPage({ searchParams }: PageProps<"/tv/[code]">) {
   return (
-    <main className="flex min-h-dvh flex-col gap-4 bg-linear-to-b from-hero-from to-hero-to to-20% p-4 text-hero-foreground md:gap-8 md:p-8">
+    <Suspense>
+      <Display searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+// Token numbers only: patient names are never shown on a public screen.
+// The language is in the address (?lang=hi), so a TV keeps it after a reload.
+async function Display({ searchParams }: Pick<PageProps<"/tv/[code]">, "searchParams">) {
+  const lang = (await searchParams).lang === "hi" ? "hi" : "en";
+  const t = dictionaries[lang];
+  return (
+    <main lang={lang} className="flex min-h-dvh flex-col gap-4 bg-linear-to-b from-hero-from to-hero-to to-20% p-4 text-hero-foreground md:gap-8 md:p-8">
       <header className="flex items-center gap-3">
         <Logo className="size-12 shrink-0 rounded-xl ring-2 ring-hero-foreground/40 md:size-16" />
-        <h1 className="text-2xl font-bold md:text-4xl">Now serving</h1>
+        <h1 className="text-2xl font-bold md:text-4xl">{t.nowServing}</h1>
+        <nav aria-label={t.language} className="ml-auto flex shrink-0 gap-1 rounded-full bg-hero-panel p-1">
+          {languages.map((l) => (
+            <Link
+              key={l.id} href={{ query: { lang: l.id } }} replace lang={l.id} aria-current={l.id === lang ? "true" : undefined}
+              className={cn("rounded-full px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-hero-foreground md:px-4", l.id === lang && "bg-card text-card-foreground")}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
       </header>
-      <ul className="grid flex-1 gap-4 md:gap-8 lg:grid-cols-3">
-        {doctors.map((d) => (
-          <li key={d.id} className="flex min-w-0 flex-col items-center justify-center rounded-sheet bg-card p-6 text-center text-card-foreground">
-            <h2 className="text-2xl font-bold md:text-4xl">{d.name}</h2>
-            <p className="text-lg text-muted-foreground md:text-2xl">{d.room}</p>
-            <p className="my-2 text-8xl font-black text-primary lg:text-[11vw] lg:leading-none">{d.serving}</p>
-            <p className="rounded-full bg-soft px-5 py-2 text-lg font-semibold md:text-3xl">
-              Next: {d.next.slice(0, 3).map((p) => p.token).join(", ")}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <p className="text-center md:text-2xl">Please watch for your token number.</p>
+      <TvBoard t={t} />
+      <p className="text-center md:text-2xl">{t.watch}</p>
     </main>
   );
 }

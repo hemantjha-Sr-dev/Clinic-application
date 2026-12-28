@@ -30,8 +30,8 @@ lucide-react, zod.
 - cacheComponents is on: wrap params, cookies and data reads in <Suspense>.
 
 ## Status
-All routes have UI with sample data (src/components); nothing is saved yet.
-No auth yet. Theme tokens live in globals.css: five light colour themes (default: teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no dark mode, no hex in components.
+All routes have UI with sample data (src/components). Queue and appointments are saved in localStorage (one browser only).
+Sign-up and sign-in are a localStorage demo (src/lib/session.ts), not real auth. Theme tokens live in globals.css: clinical teal in light (default) and dark (teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no hex in components.
 
 ## Commands
 npm run dev | npm run build | npm run typecheck

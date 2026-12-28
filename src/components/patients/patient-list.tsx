@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Baby, CalendarCheck, CalendarPlus, HeartPulse, Phone, Search, Users } from "lucide-react";
 import { outlineButton, primaryButton, SearchInput } from "@/components/controls";
 import { doctors } from "@/components/dashboard/data";
@@ -23,6 +24,15 @@ const patients = [
 ];
 
 const today = formatDate(TODAY, { day: "numeric", month: "short" });
+/** Takes over the header search, which arrives as ?q= in the address. */
+function HeaderSearch({ onQuery }: { onQuery: (q: string) => void }) {
+  const q = useSearchParams().get("q");
+  useEffect(() => {
+    if (q !== null) onQuery(q);
+  }, [q, onQuery]);
+  return null;
+}
+
 export function PatientList() {
   const [query, setQuery] = useState("");
   const [doctor, setDoctor] = useState("all");
@@ -38,6 +48,9 @@ export function PatientList() {
 
   return (
     <>
+      <Suspense>
+        <HeaderSearch onQuery={setQuery} />
+      </Suspense>
       <Stats items={stats} />
 
       <Panel className="flex flex-wrap items-center gap-2 md:gap-3 md:p-4 short:p-2">
