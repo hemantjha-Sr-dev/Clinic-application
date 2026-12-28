@@ -7,19 +7,20 @@ export const metadata: Metadata = { title: "Sign in · Clinic Queue" };
 
 export default function LoginPage() {
   return (
-    <main className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden p-4 md:p-10">
-      {/* big soft shapes behind the card: top right and bottom left */}
-      <div aria-hidden className="absolute -top-[20vmax] -right-[10vmax] -z-10 size-[48vmax] rounded-full bg-mid/50" />
-      <div aria-hidden className="absolute -bottom-[22vmax] -left-[14vmax] -z-10 size-[52vmax] rounded-full bg-mid/50" />
-      <div className="border-2 border-b-4 border-primary shadow-[inset_0_2px_0_var(--card),0_10px_0_-3px_var(--hero-to),0_32px_60px_-16px_color-mix(in_srgb,var(--hero-to)_55%,transparent)] relative grid w-full max-w-6xl md:max-w-[min(1400px,86vw)] md:border-[10px] md:border-hero-to md:shadow-[inset_0_0_0_2px_var(--mid),0_0_0_2px_var(--mid),0_40px_80px_-20px_color-mix(in_srgb,var(--hero-to)_60%,transparent)] items-center gap-8 rounded-sheet bg-card p-6 pt-24 md:min-h-[min(760px,82dvh)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:px-12 md:pt-28 md:pb-8">
-        <Brand className="absolute top-6 left-6 md:left-12" />
-        <div className="mx-auto w-full max-w-sm">
+    <main className="grid min-h-dvh bg-card md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="flex flex-col gap-10 p-6 md:p-10">
+        <Brand />
+        <div className="m-auto w-full max-w-sm">
           <LoginForm />
         </div>
-        {/* phones keep just the form */}
-        <div className="mx-auto hidden w-full max-w-3xl md:block">
-          <LoginArt />
-        </div>
+      </div>
+      {/* phones keep just the form */}
+      <div className="shine relative isolate m-3 hidden items-center justify-center overflow-hidden rounded-sheet p-8 text-hero-foreground md:flex">
+        {/* rings spreading out, like a call going round the waiting room */}
+        {["size-[30rem]", "size-[44rem]", "size-[58rem]"].map((size) => (
+          <div key={size} aria-hidden className={`absolute top-1/2 left-1/2 -z-10 -translate-1/2 rounded-full border border-hero-foreground/10 ${size}`} />
+        ))}
+        <LoginArt />
       </div>
     </main>
   );
