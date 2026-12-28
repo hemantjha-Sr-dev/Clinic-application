@@ -6,6 +6,7 @@ import { ArrowUpRight, Building2, Clock, LogOut, QrCode, Stethoscope, Tv, Users 
 import { Field, focus, outlineButton, primaryButton, Tabs } from "@/components/controls";
 import { Panel } from "@/components/dashboard/parts";
 import { Toast, type ToastData } from "@/components/toast";
+import { dictionaries } from "@/lib/i18n";
 import { signOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -18,11 +19,24 @@ const screens = [
   { href: "/tv/demo", label: "TV display", note: "For the waiting room", icon: Tv, inTopBar: false },
 ] as const;
 
-function Heading({ icon: Icon, children }: { icon: typeof Users; children: React.ReactNode }) {
+const tile = cn("card-surface group flex h-full min-w-0 items-center gap-4 rounded-card bg-card p-4 transition-all duration-200 hover:border-mid hover:shadow-lg", focus);
+const tileIcon = "flex size-12 shrink-0 items-center justify-center rounded-xl bg-soft text-primary";
+
+/** One group of settings. The three cards share this shape, so their headings and fields line up. */
+function Section({ icon: Icon, title, note, children }: { icon: typeof Users; title: string; note: string; children: React.ReactNode }) {
   return (
-    <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-      <Icon aria-hidden className="size-4 text-primary" /> {children}
-    </h3>
+    <Panel aria-label={title} className="flex flex-col gap-4 md:p-5 short:gap-3 short:p-4">
+      <header className="flex items-center gap-3 border-b pb-4 short:pb-3">
+        <span className={tileIcon}>
+          <Icon aria-hidden className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-semibold">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{note}</p>
+        </div>
+      </header>
+      {children}
+    </Panel>
   );
 }
 
@@ -36,79 +50,88 @@ export function SettingsBoard() {
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [key]: e.target.value })),
   });
 
+  const words = dictionaries[values.language === "hi" ? "hi" : "en"];
+
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:min-h-0 xl:!shrink xl:gap-3">
-        <Panel className="flex flex-col md:p-0 xl:min-h-0">
-          <form
-            className="flex min-h-0 flex-1 flex-col"
-            onSubmit={(e) => {
-              e.preventDefault();
-              // no database yet, so say so instead of pretending
-              setToast({ message: "Saving is not connected yet" });
-            }}
-          >
-            <div className="flex min-h-0 flex-1 flex-col gap-5 md:p-5 xl:overflow-y-auto short:gap-3">
-              <section aria-label="Clinic profile">
-                <Heading icon={Building2}>Clinic profile</Heading>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Clinic name" {...bind("name")} />
-                  <Field label="Phone" type="tel" {...bind("phone")} />
-                </div>
-              </section>
-              <section aria-label="Timings" className="border-t pt-4 short:pt-3">
-                <Heading icon={Clock}>Timings</Heading>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label="Opens at" type="time" {...bind("opens")} />
-                  <Field label="Closes at" type="time" {...bind("closes")} />
-                  <Field label="Minutes per patient" type="number" min={1} {...bind("minutes")} />
-                </div>
-              </section>
-              <section aria-label="TV display language" className="border-t pt-4 short:pt-3">
-                <Heading icon={Tv}>TV display language</Heading>
-                <Tabs
-                  label="TV language" compact value={values.language}
-                  onChange={(language) => setValues((v) => ({ ...v, language }))}
-                  options={[{ value: "en", label: "English" }, { value: "hi", label: "Hindi" }]}
-                />
-              </section>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t pt-4 md:mt-0 md:px-5 md:py-3">
-              <p aria-live="polite" className="mr-auto text-[13px] text-muted-foreground">{changed ? "Unsaved changes" : "No changes"}</p>
-              <button type="button" disabled={!changed} onClick={() => setValues(initial)} className={outlineButton}>
-                Reset
-              </button>
-              <button type="submit" disabled={!changed} className={primaryButton}>
-                Save changes
-              </button>
-            </div>
-          </form>
-        </Panel>
+      {/* the padding and negative margin keep card shadows from being clipped when this scrolls */}
+      <div className="flex flex-col gap-4 xl:-m-2 xl:min-h-0 xl:!shrink xl:grow xl:overflow-y-auto xl:p-2 xl:*:shrink-0">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // no database yet, so say so instead of pretending
+            setToast({ message: "Saving is not connected yet" });
+          }}
+        >
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Section icon={Building2} title="Clinic profile" note="Name and contact number">
+              <Field label="Clinic name" {...bind("name")} />
+              <Field label="Phone" type="tel" {...bind("phone")} />
+            </Section>
+            <Section icon={Clock} title="Timings" note="Opening hours and pace">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Opens at" type="time" {...bind("opens")} />
+                <Field label="Closes at" type="time" {...bind("closes")} />
+              </div>
+              <Field label="Minutes per patient" type="number" min={1} {...bind("minutes")} />
+            </Section>
+            <Section icon={Tv} title="TV display" note="Language in the waiting room">
+              <Tabs
+                label="TV language" value={values.language}
+                onChange={(language) => setValues((v) => ({ ...v, language }))}
+                options={[{ value: "en", label: "English" }, { value: "hi", label: "Hindi" }]}
+              />
+              {/* a sample of the TV's words in the chosen language */}
+              <div aria-hidden lang={values.language} className="shine flex flex-1 flex-col items-center justify-center rounded-xl p-3 text-center text-hero-foreground">
+                <p className="text-[13px] font-semibold">{words.nowServing}</p>
+                <p className="text-4xl leading-tight font-extrabold">12</p>
+                <p className="text-[13px]">{words.next}: 13, 14, 15</p>
+              </div>
+            </Section>
+          </div>
 
-        <div className="flex min-w-0 flex-col gap-4 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2 xl:*:shrink-0">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:!shrink xl:grow xl:gap-3">
-            {screens.map(({ href, label, note, icon: Icon, inTopBar }) => (
-              <li key={href} className={cn("min-w-0", inTopBar && "md:hidden")}>
-                <Link href={href === "/tv/demo" ? `${href}?lang=${values.language}` : href} className={cn("card-surface group flex h-full flex-col justify-between gap-4 rounded-card bg-card p-5 transition-all duration-200 hover:border-mid hover:shadow-lg short:gap-2 short:p-3", focus)}>
-                  <span className="flex items-start justify-between">
-                    <span className="flex size-11 items-center justify-center rounded-xl bg-soft text-primary transition-transform duration-200 group-hover:scale-110">
-                      <Icon aria-hidden className="size-5" />
-                    </span>
-                    <ArrowUpRight aria-hidden className="size-5 text-muted-foreground group-hover:text-primary" />
-                  </span>
-                  <span>
-                    <span className="block font-semibold">{label}</span>
-                    <span className="block text-[13px] text-muted-foreground">{note}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Panel className="flex flex-wrap items-center justify-end gap-2 md:px-5 md:py-3">
+            <p aria-live="polite" className="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
+              <span aria-hidden className={cn("size-2 rounded-full", changed ? "bg-warning" : "bg-success")} />
+              {changed ? "Unsaved changes" : "No changes"}
+            </p>
+            <button type="button" disabled={!changed} onClick={() => setValues(initial)} className={outlineButton}>
+              Reset
+            </button>
+            <button type="submit" disabled={!changed} className={primaryButton}>
+              Save changes
+            </button>
+          </Panel>
+        </form>
 
-          <Link href="/login" onClick={signOut} className={cn("card-surface flex h-14 items-center justify-center gap-2 rounded-card bg-card font-semibold text-destructive hover:bg-destructive/5 short:h-11", focus)}>
-            <LogOut aria-hidden className="size-4" /> Sign out
-          </Link>
-        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:max-h-40 xl:!shrink-0 xl:grow xl:auto-rows-fr xl:grid-cols-3">
+          {screens.map(({ href, label, note, icon: Icon, inTopBar }) => (
+            <li key={href} className={cn("min-w-0", inTopBar && "md:hidden")}>
+              <Link href={href === "/tv/demo" ? `${href}?lang=${values.language}` : href} className={tile}>
+                <span className={tileIcon}>
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{label}</span>
+                  <span className="block text-[13px] text-muted-foreground">{note}</span>
+                </span>
+                <ArrowUpRight aria-hidden className="size-5 shrink-0 text-muted-foreground group-hover:text-primary" />
+              </Link>
+            </li>
+          ))}
+          <li className="min-w-0">
+            <Link href="/login" onClick={signOut} className={cn(tile, "hover:border-destructive/40")}>
+              <span className={cn(tileIcon, "bg-destructive/10 text-destructive")}>
+                <LogOut aria-hidden className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-destructive">Sign out</span>
+                <span className="block text-[13px] text-muted-foreground">Leave this device</span>
+              </span>
+            </Link>
+          </li>
+        </ul>
       </div>
       <Toast toast={toast} onClose={closeToast} />
     </>
