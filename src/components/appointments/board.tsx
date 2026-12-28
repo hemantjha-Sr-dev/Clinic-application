@@ -79,7 +79,7 @@ export function AppointmentBoard() {
                 aria-label={`${formatDate(d, { weekday: "long", day: "numeric", month: "long" })}, ${booked} appointments`}
                 className={cn(
                   "flex h-[72px] min-w-0 flex-col items-center justify-center rounded-xl border transition-all duration-200 ease-out",
-                  focus, selected ? "shine border-transparent text-primary-foreground" : "bg-card hover:border-mid hover:bg-soft/60",
+                  focus, selected ? "shine border-transparent text-hero-foreground" : "bg-card hover:border-mid hover:bg-soft/60",
                 )}
               >
                 <span className="text-xs leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>

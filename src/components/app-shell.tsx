@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, House, LayoutGrid, ListOrdered, Plus, Settings, Stethoscope, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { Bell, CalendarDays, House, LayoutGrid, ListOrdered, Plus, Search, Settings, Stethoscope, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { ProfileDialog } from "@/components/profile-dialog";
 import { ThemeMenu } from "@/components/theme-picker";
+import { isSignedIn } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const sidebar = [
@@ -29,6 +33,12 @@ export function AppShell({ active, onAdd, children }: {
   onAdd?: () => void;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  // staff screens start at sign-in
+  useEffect(() => {
+    if (!isSignedIn()) router.replace("/login");
+  }, [router]);
+
   const navLink = (href: (typeof sidebar)[number]["href"] | "/settings", label: string, Icon: typeof House, iconOnly = false) => (
     <Link
       key={href}
@@ -37,8 +47,8 @@ export function AppShell({ active, onAdd, children }: {
       aria-current={active === href ? "page" : undefined}
       className={cn(
         "flex h-9 shrink-0 items-center justify-center gap-2 rounded-full text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-ring",
-        iconOnly ? "w-10 border bg-card" : "px-3 lg:px-5",
-        active === href ? "shine font-semibold text-primary-foreground" : "font-medium text-sidebar-foreground hover:bg-card hover:text-primary",
+        iconOnly ? "size-10 border bg-card" : "px-3 lg:px-5 xl:px-3 2xl:px-5",
+        active === href ? "shine font-semibold text-hero-foreground" : "font-medium text-sidebar-foreground hover:bg-card hover:text-primary",
       )}
     >
       {iconOnly && <Icon className="size-[18px]" />}
@@ -48,20 +58,39 @@ export function AppShell({ active, onAdd, children }: {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 hidden border-b border-border/70 bg-card/75 backdrop-blur-xl md:block">
-        <div className="mx-auto flex w-full max-w-[1360px] items-center gap-4 px-6 py-2">
+      <header className="page-wash sticky top-0 z-30 hidden md:block">
+        {/* 76px high; the columns match the dashboard grid */}
+        <div className="mx-auto flex h-19 w-full max-w-[1920px] items-center gap-4 px-6 xl:grid xl:grid-cols-[280px_minmax(0,1fr)_auto] xl:gap-3 2xl:grid-cols-[340px_minmax(0,1fr)_auto]">
         <div className="flex shrink-0 items-center gap-3">
           <Logo className="size-9 shrink-0" />
           <span className="hidden text-lg font-bold tracking-tight lg:block">Clinic Queue</span>
         </div>
-        <nav aria-label="Main" className="flex min-w-0 flex-1 justify-center">
+        <nav aria-label="Main" className="flex min-w-0 flex-1 justify-center xl:justify-start">
           <div className="flex gap-1 rounded-full bg-muted/80 p-1">
             {sidebar.map((item) => navLink(item.href, item.label, item.icon))}
           </div>
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 xl:justify-end">
+          <form
+            role="search"
+            className="mr-1 hidden h-10 w-44 items-center gap-2 rounded-full border border-input bg-card px-4 focus-within:outline-2 focus-within:outline-ring xl:flex 2xl:w-64"
+            onSubmit={(e) => {
+              e.preventDefault();
+              router.push(`/patients?q=${encodeURIComponent(String(new FormData(e.currentTarget).get("q")).trim())}`);
+            }}
+          >
+            <input type="search" name="q" aria-label="Search patients" placeholder="Search patients" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+            <button type="submit" aria-label="Search" className="text-muted-foreground hover:text-primary">
+              <Search aria-hidden className="size-4" />
+            </button>
+          </form>
+          <button type="button" aria-label="Notifications" className="relative flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-sidebar-foreground hover:bg-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+            <Bell aria-hidden className="size-[18px]" />
+            <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary" />
+          </button>
           <ThemeMenu />
           {navLink("/settings", "Settings", Settings, true)}
+          <ProfileDialog />
         </div>
         </div>
       </header>

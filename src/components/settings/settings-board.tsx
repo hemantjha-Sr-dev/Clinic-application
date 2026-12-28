@@ -7,6 +7,7 @@ import { Field, focus, outlineButton, primaryButton, Tabs } from "@/components/c
 import { Panel } from "@/components/dashboard/parts";
 import { ThemeChips } from "@/components/theme-picker";
 import { Toast, type ToastData } from "@/components/toast";
+import { signOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const initial = { name: "Demo Clinic", phone: "98XXXXXX00", minutes: "6", opens: "09:00", closes: "17:00", language: "en" };
@@ -89,7 +90,7 @@ export function SettingsBoard() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:!shrink xl:grow xl:gap-3">
             {screens.map(({ href, label, note, icon: Icon, inTopBar }) => (
               <li key={href} className={cn("min-w-0", inTopBar && "md:hidden")}>
-                <Link href={href} className={cn("card-surface group flex h-full flex-col justify-between gap-4 rounded-card bg-card p-5 transition-all duration-200 hover:border-mid hover:shadow-lg short:gap-2 short:p-3", focus)}>
+                <Link href={href === "/tv/demo" ? `${href}?lang=${values.language}` : href} className={cn("card-surface group flex h-full flex-col justify-between gap-4 rounded-card bg-card p-5 transition-all duration-200 hover:border-mid hover:shadow-lg short:gap-2 short:p-3", focus)}>
                   <span className="flex items-start justify-between">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-soft text-primary transition-transform duration-200 group-hover:scale-110">
                       <Icon aria-hidden className="size-5" />
@@ -105,14 +106,14 @@ export function SettingsBoard() {
             ))}
           </ul>
 
-          <Link href="/login" className={cn("card-surface flex h-14 items-center justify-center gap-2 rounded-card bg-card font-semibold text-destructive hover:bg-destructive/5 short:h-11", focus)}>
+          <Link href="/login" onClick={signOut} className={cn("card-surface flex h-14 items-center justify-center gap-2 rounded-card bg-card font-semibold text-destructive hover:bg-destructive/5 short:h-11", focus)}>
             <LogOut aria-hidden className="size-4" /> Sign out
           </Link>
         </div>
       </div>
       {/* phones have no top bar, so the theme is chosen here */}
       <Panel className="md:hidden">
-        <h2 className="mb-3 font-semibold">Colour theme</h2>
+        <h2 className="mb-3 font-semibold">Theme</h2>
         <ThemeChips />
       </Panel>
       <Toast toast={toast} onClose={closeToast} />

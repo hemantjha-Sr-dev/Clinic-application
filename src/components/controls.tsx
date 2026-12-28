@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const button = cn("flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 md:h-10", focus);
-export const primaryButton = cn(button, "shine text-primary-foreground hover:brightness-110");
+export const primaryButton = cn(button, "shine text-hero-foreground hover:brightness-110");
 export const outlineButton = cn(button, "border border-input bg-card hover:border-mid hover:bg-soft");
 
 const control = "w-full min-w-0 rounded-xl border border-input bg-card px-4 py-3";

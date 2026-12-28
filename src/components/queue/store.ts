@@ -8,6 +8,7 @@ export type Entry = {
 
 // Sample queues built from the dashboard data.
 export const queueStore = createStore<Record<string, Entry[]>>(
+  "cq-queue",
   Object.fromEntries(
     doctors.map((d) => [
       d.id,

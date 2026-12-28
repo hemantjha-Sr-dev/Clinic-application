@@ -17,7 +17,7 @@ export const isOpen = (a: { status: string }) => a.status === "pending" || a.sta
 
 export const statusLabel = { pending: "Unconfirmed", confirmed: "Confirmed", arrived: "Checked in", cancelled: "Cancelled" };
 
-export const appointmentStore = createStore<Appointment[]>([
+export const appointmentStore = createStore<Appointment[]>("cq-appointments", [
   { id: 1, name: "Pooja Menon", phone: "9800000011", doctorId: "mehta", date: TODAY, time: "10:30", status: "confirmed" },
   { id: 2, name: "Arjun Patel", phone: "9800000012", doctorId: "iyer", date: TODAY, time: "11:00", status: "pending" },
   { id: 3, name: "Fatima Sheikh", phone: "9800000013", doctorId: "khan", date: TODAY, time: "12:15", status: "pending" },

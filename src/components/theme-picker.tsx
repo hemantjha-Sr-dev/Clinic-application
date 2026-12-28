@@ -1,17 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Check, Palette } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Each id matches a [data-theme] block in globals.css, which holds the colours. */
 const themes = [
-  { id: "teal", label: "Clinical Teal" },
-  { id: "ocean", label: "Ocean Blue" },
-  { id: "indigo", label: "Royal Indigo" },
-  { id: "green", label: "Healing Green" },
-  { id: "lavender", label: "Calm Lavender" },
+  { id: "light", label: "Light", Icon: Sun },
+  { id: "dark", label: "Dark", Icon: Moon },
 ] as const;
 
 const listeners = new Set<() => void>();
@@ -26,31 +21,19 @@ function setTheme(id: string) {
   listeners.forEach((l) => l());
 }
 
-const useTheme = () => useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme ?? "teal", () => "teal");
+const useTheme = () => useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === "dark" ? "dark" : "light", () => "light");
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-// data-theme on the swatch itself makes it take that theme's colours
-const Swatch = ({ id }: { id: string }) => <span aria-hidden data-theme={id} className="shine size-5 shrink-0 rounded-full" />;
-
-/** Header button that opens the list of colour themes. */
+/** Header button that switches between light and dark. */
 export function ThemeMenu() {
-  const theme = useTheme();
+  const dark = useTheme() === "dark";
+  const label = dark ? "Switch to light theme" : "Switch to dark theme";
+  const Icon = dark ? Sun : Moon;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Change colour theme" title="Theme" className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-sidebar-foreground transition-colors hover:bg-soft hover:text-primary", focus)}>
-        <Palette aria-hidden className="size-[18px]" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        {themes.map((t) => (
-          <DropdownMenuItem key={t.id} className="min-h-10 gap-3" onClick={() => setTheme(t.id)}>
-            <Swatch id={t.id} />
-            <span className="flex-1 font-medium">{t.label}</span>
-            {theme === t.id && <><Check aria-hidden className="size-4 text-primary" /><span className="sr-only">selected</span></>}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button type="button" aria-label={label} title={label} onClick={() => setTheme(dark ? "light" : "dark")} className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-sidebar-foreground transition-colors hover:bg-soft hover:text-primary", focus)}>
+      <Icon aria-hidden className="size-[18px]" />
+    </button>
   );
 }
 
@@ -58,13 +41,13 @@ export function ThemeMenu() {
 export function ThemeChips() {
   const theme = useTheme();
   return (
-    <div role="group" aria-label="Colour theme" className="flex flex-wrap gap-2">
-      {themes.map((t) => (
+    <div role="group" aria-label="Theme" className="flex flex-wrap gap-2">
+      {themes.map(({ id, label, Icon }) => (
         <button
-          key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}
-          className={cn("flex h-11 items-center gap-2 rounded-full border bg-card px-3 text-sm font-medium", focus, theme === t.id && "border-primary bg-soft ring-1 ring-primary")}
+          key={id} type="button" aria-pressed={theme === id} onClick={() => setTheme(id)}
+          className={cn("flex h-11 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium", focus, theme === id && "border-primary bg-soft ring-1 ring-primary")}
         >
-          <Swatch id={t.id} /> {t.label}
+          <Icon aria-hidden className="size-4" /> {label}
         </button>
       ))}
     </div>
