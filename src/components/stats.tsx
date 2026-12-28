@@ -2,7 +2,7 @@ import { Panel } from "@/components/dashboard/parts";
 import { cn } from "@/lib/utils";
 import { focus } from "./controls";
 
-export type Stat = {
+type Stat = {
   label: string; value: React.ReactNode; icon: React.ComponentType<{ className?: string }>;
   tone?: string; hint?: string;
   /** Makes the card a toggle button. */

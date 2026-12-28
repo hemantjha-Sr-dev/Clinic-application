@@ -19,9 +19,10 @@ export function TakeTokenForm() {
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const result = schema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const result = schema.safeParse(fields);
     if (!result.success) return setErrors(z.flattenError(result.error).fieldErrors);
-    const doctorId = String(new FormData(e.currentTarget).get("doctor"));
+    const doctorId = String(fields.doctor);
     const token = addToQueue(doctorId, result.data.name, "Self check-in");
     router.push(`/t/${token}?d=${doctorId}`);
   };

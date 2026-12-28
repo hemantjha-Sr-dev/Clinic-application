@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Activity, ChartLine, CalendarDays, Siren, Stethoscope, Users } from "lucide-react";
 import { focus } from "@/components/controls";
-import { appointmentStore, byTime, checkIn, confirm, TODAY } from "@/components/appointments/store";
+import { appointmentStore, byTime, checkIn, confirm, isOpen, TODAY } from "@/components/appointments/store";
 import { PageHeader, pageContent } from "@/components/page-shell";
 import { callNext } from "@/components/queue/store";
 import { formatTime } from "@/lib/format";
@@ -19,6 +19,8 @@ import { sumBy, useDoctors } from "./live";
 import { Initials, Panel } from "./parts";
 
 type Doctors = ReturnType<typeof useDoctors>;
+// the signed-in name does not change while the page is open; a fixed function avoids resubscribing on each render
+const noSubscribe = () => () => {};
 
 function CardTitle({ icon: Icon, children, href }: { icon: typeof Users; children: React.ReactNode; href?: string }) {
   return (
@@ -156,7 +158,7 @@ function QueueTable({ doctors }: { doctors: Doctors }) {
 
 function Appointments() {
   const open = useStore(appointmentStore)
-    .filter((a) => a.date === TODAY && (a.status === "pending" || a.status === "confirmed"))
+    .filter((a) => a.date === TODAY && isOpen(a))
     .sort(byTime)
     .slice(0, 4);
   return (
@@ -287,7 +289,7 @@ function NowServing({ doctors }: { doctors: Doctors }) {
 export function Dashboard() {
   const doctors = useDoctors();
   // read in the browser only: the server does not know who signed in
-  const name = useSyncExternalStore(() => () => {}, userName, () => "");
+  const name = useSyncExternalStore(noSubscribe, userName, () => "");
 
   return (
     <div className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:gap-3 xl:overflow-hidden xl:pt-1 xl:pb-4")}>
