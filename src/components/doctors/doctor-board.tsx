@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Activity, CircleCheck, Clock, DoorOpen, Plus, Trash2, Users } from "lucide-react";
+import { Activity, CircleCheck, Clock, DoorOpen, Plus, Trash2, Users, UserMinus } from "lucide-react";
 import { useClinic } from "@/components/clinic-context";
 import { focus, outlineButton, primaryButton } from "@/components/controls";
 import { Initials, Panel } from "@/components/dashboard/parts";
@@ -10,10 +10,7 @@ import { AddTokenDrawer } from "@/components/queue/add-token-drawer";
 import { AddDoctor } from "@/components/doctors/add-doctor";
 import { Stats } from "@/components/stats";
 import { Toast } from "@/components/toast";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useAction } from "@/components/use-action";
 import { sumBy } from "@/lib/queue";
 import type { Doctor } from "@/lib/types";
@@ -147,20 +144,13 @@ export function DoctorBoard() {
         onAdded={(id) => setToast({ message: `Token added for ${doctors.find((d) => d.id === id)?.name}` })}
       />
       <AddDoctor open={adding} onClose={() => setAdding(false)} onAdded={() => setToast({ message: "Doctor added" })} />
-      <AlertDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>They will no longer appear in queues or bookings. Past records are kept.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (removing) { const id = removing.id; run(() => removeDoctor(id)); } setRemoving(null); }}>
-              Remove doctor
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={removing !== null} onClose={() => setRemoving(null)} icon={UserMinus}
+        title={`Remove ${removing?.name}?`}
+        description="They will no longer appear in queues or bookings. Past records are kept."
+        cancelLabel="Keep" confirmLabel="Remove doctor"
+        onConfirm={() => { if (removing) { const id = removing.id; run(() => removeDoctor(id), "Doctor removed"); } }}
+      />
       <Toast toast={toast} onClose={closeToast} />
     </>
   );

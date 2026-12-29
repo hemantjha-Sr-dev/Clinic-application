@@ -272,7 +272,7 @@ export function QueueBoard() {
       <Toast toast={toast} onClose={closeToast} />
       <AddTokenDrawer
         open={adding} onOpenChange={setAdding} doctorId={doctor.id}
-        onAdded={(id) => { selectDoctor(id); setTab("waiting"); }}
+        onAdded={(id) => { selectDoctor(id); setTab("waiting"); setToast({ message: "Token added" }); }}
       />
     </AppShell>
   );

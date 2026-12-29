@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarClock, Ellipsis, X } from "lucide-react";
+import { CalendarClock, Ellipsis, X, CalendarX } from "lucide-react";
 import { useClinic } from "@/components/clinic-context";
 import { focus } from "@/components/controls";
 import { Initials } from "@/components/dashboard/parts";
-import { Toast } from "@/components/toast";
-import { useAction } from "@/components/use-action";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import type { useAction } from "@/components/use-action";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatTime } from "@/lib/format";
 import { byTime, isOpen, statusLabel } from "@/lib/queue";
@@ -27,14 +23,16 @@ const badge = {
 };
 const action = cn("h-11 w-24 rounded-full text-[13px] font-bold whitespace-nowrap transition-all duration-200 ease-out hover:brightness-110 active:scale-[0.98] md:h-8", focus);
 // cards below 768px; one 56px line above, with a doctor column once the card is wide enough
-export const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 md:h-16 md:grid-cols-[72px_minmax(0,1fr)_116px_96px_44px] md:py-0 md:@3xl:grid-cols-[88px_minmax(0,1fr)_150px_132px_104px_44px]";
+export const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 md:h-16 md:grid-cols-[72px_minmax(0,1fr)_116px_96px_44px] md:py-0 md:@3xl:grid-cols-[88px_minmax(0,1fr)_150px_132px_104px_44px] md:@5xl:grid-cols-[88px_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_88px_132px_104px_44px]";
 
 // a fixed ref callback runs once when the row gets it, not on every render, so it never pulls the scroll back
 const reveal = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: "nearest" });
 
-export function AppointmentList({ items, highlight }: { items: Appointment[]; highlight?: string | null }) {
+// the board owns the alert, so it stays up when a group empties and its list goes away
+type Actions = Pick<ReturnType<typeof useAction>, "run" | "busy" | "setToast">;
+
+export function AppointmentList({ items, highlight, run, busy, setToast }: Actions & { items: Appointment[]; highlight?: string | null }) {
   const { appointments, doctors, today, now } = useClinic();
-  const { run, busy, toast, setToast, closeToast } = useAction();
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [moving, setMoving] = useState<Appointment | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -60,7 +58,7 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
               ref={a.id === highlight ? reveal : undefined}
               className={cn(
                 columns,
-                "snap-end rounded-xl border border-transparent bg-soft/40 px-3 xl:h-14 xl:min-h-0 xl:py-1 transition-colors duration-200 ease-out hover:bg-soft",
+                "snap-end rounded-xl border border-transparent bg-soft/40 px-3 xl:h-14 xl:min-h-0 xl:py-1 md:@5xl:!h-12 transition-colors duration-200 ease-out hover:bg-soft",
                 isNext && "border-primary/50",
                 (a.id === highlight || a.id === flash) && "bg-soft",
               )}
@@ -74,23 +72,25 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
                 <Initials name={a.name} className="size-9 text-xs xl:size-8" />
                 <div className="min-w-0">
                 <p className="truncate text-[15px] leading-5 font-semibold">{a.name}</p>
-                <p className="truncate text-[13px] leading-4 text-muted-foreground">{a.phone}</p>
+                <p className="truncate text-[13px] leading-4 text-muted-foreground md:@5xl:hidden">{a.phone}</p>
                 <p className="truncate text-[13px] leading-4 text-muted-foreground md:@3xl:hidden">{doctor}</p>
                 </div>
               </div>
+              <p className="hidden truncate text-sm tabular-nums md:@5xl:block">{a.phone}</p>
               <div className="hidden min-w-0 md:@3xl:block">
                 <p className="truncate text-sm font-medium">{doctor}</p>
-                <p className="truncate text-xs text-muted-foreground">{room}</p>
+                <p className="truncate text-xs text-muted-foreground md:@5xl:hidden">{room}</p>
               </div>
+              <p className="hidden truncate text-sm md:@5xl:block">{room}</p>
               <span className={cn("col-start-2 row-start-1 justify-self-end flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap before:size-1.5 before:rounded-full md:col-start-auto md:row-start-auto md:justify-self-start", badge[a.status])}>
                 {statusLabel[a.status]}
               </span>
               <div className="col-start-1 row-start-3 md:col-start-auto md:row-start-auto">
                 {a.status === "pending" && (
-                  <button type="button" disabled={busy} onClick={() => run(() => setAppointment(a.id, "confirmed"))} className={cn(action, "bg-warning-soft text-warning-foreground")}>Confirm</button>
+                  <button type="button" disabled={busy} onClick={() => run(() => setAppointment(a.id, "confirmed"), "Appointment confirmed")} className={cn(action, "bg-warning-soft text-warning-foreground")}>Confirm</button>
                 )}
                 {a.status === "confirmed" && a.date === today && (
-                  <button type="button" disabled={busy} onClick={() => run(() => checkIn(a.id))} className={cn(action, "shine text-hero-foreground")}>Check in</button>
+                  <button type="button" disabled={busy} onClick={() => run(() => checkIn(a.id), `${a.name} checked in`)} className={cn(action, "shine text-hero-foreground")}>Check in</button>
                 )}
                 {a.token && <span className="flex h-8 w-24 items-center justify-center rounded-full bg-card text-[13px] font-bold text-primary shadow-xs">Token {a.token}</span>}
               </div>
@@ -116,27 +116,17 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
         })}
       </ul>
 
-      <AlertDialog open={!!cancelling} onOpenChange={(o) => !o && setCancelling(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {cancelling && `${cancelling.name} at ${formatTime(cancelling.time)} will be marked cancelled.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 md:h-9">Keep it</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" className="h-11 md:h-9" onClick={() => { if (cancelling) { const id = cancelling.id; run(() => setAppointment(id, "cancelled")); } setCancelling(null); }}>
-              Cancel appointment
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={cancelling !== null} onClose={() => setCancelling(null)} icon={CalendarX}
+        title="Cancel this appointment?"
+        description={cancelling && `${cancelling.name} at ${formatTime(cancelling.time)} will be marked cancelled.`}
+        confirmLabel="Cancel appointment"
+        onConfirm={() => { if (cancelling) { const id = cancelling.id; run(() => setAppointment(id, "cancelled"), "Appointment cancelled"); } }}
+      />
       <BookingDrawer
         open={!!moving} editing={moving ?? undefined} onClose={() => setMoving(null)}
         onSaved={({ id }) => { setFlash(id); setToast({ message: "Appointment rescheduled" }); }}
       />
-      <Toast toast={toast} onClose={closeToast} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import { formatDate } from "@/lib/format";
 import type { ClinicData } from "@/lib/types";
 import { AutoRefresh } from "./auto-refresh";
+import { GlobalLoader } from "./global-loader";
 
 const ClinicContext = createContext<ClinicData | null>(null);
 
@@ -12,6 +13,7 @@ export function ClinicProvider({ data, children }: { data: ClinicData; children:
   return (
     <ClinicContext value={data}>
       <AutoRefresh />
+      <GlobalLoader />
       {children}
     </ClinicContext>
   );
