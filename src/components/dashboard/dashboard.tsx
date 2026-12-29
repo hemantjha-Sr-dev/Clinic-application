@@ -157,7 +157,10 @@ function QueueTable({ doctors }: { doctors: Doctors }) {
 
 function Appointments({ doctors, run, busy }: { doctors: Doctors; run: Run; busy: boolean }) {
   const { appointments, today } = useClinic();
-  const act = (a: Appointment) => run(() => (a.status === "pending" ? setAppointment(a.id, "confirmed") : checkIn(a.id)));
+  const act = (a: Appointment) => run(
+    () => (a.status === "pending" ? setAppointment(a.id, "confirmed") : checkIn(a.id)),
+    a.status === "pending" ? "Appointment confirmed" : `${a.name} checked in`,
+  );
   const open = appointments
     .filter((a) => a.date === today && isOpen(a))
     .sort(byTime)

@@ -8,7 +8,8 @@ import { Panel } from "@/components/dashboard/parts";
 import { PageShell } from "@/components/page-shell";
 import { Picker } from "@/components/picker";
 import { Stats } from "@/components/stats";
-import { Toast, type ToastData } from "@/components/toast";
+import { Toast } from "@/components/toast";
+import { useAction } from "@/components/use-action";
 import { useHashAction } from "@/components/use-hash-action";
 import { addDays } from "@/lib/clock";
 import { formatDate } from "@/lib/format";
@@ -34,9 +35,8 @@ export function AppointmentBoard() {
   const [onlyUnconfirmed, setOnlyUnconfirmed] = useState(false);
   const [booking, setBooking] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastData>(null);
+  const { run, busy, toast, setToast, closeToast } = useAction();
   const openDrawer = useCallback(() => setBooking(true), [setBooking]);
-  const closeToast = useCallback(() => setToast(null), [setToast]);
   useHashAction("#new", openDrawer);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ export function AppointmentBoard() {
         <div className="@container xl:min-h-0 xl:snap-y xl:scroll-pt-9 xl:overflow-y-auto">
         {rows.length > 0 && (
           <div aria-hidden className={cn(columns, "sticky top-0 z-10 hidden border-b bg-card !py-0 px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:grid md:!h-9")}>
-            <span>Time</span><span>Patient</span><span className="hidden md:@3xl:block">Doctor</span><span>Status</span><span>Action</span><span />
+            <span>Time</span><span>Patient</span><span className="hidden md:@5xl:block">Mobile</span><span className="hidden md:@3xl:block">Doctor</span><span className="hidden md:@5xl:block">Room</span><span>Status</span><span>Action</span><span />
           </div>
         )}
         {!rows.length && (
@@ -129,7 +129,7 @@ export function AppointmentBoard() {
                 {g.label}
                 <span className="rounded-full bg-muted px-2 leading-5">{items.length}</span>
               </h2>
-              <AppointmentList items={items} highlight={highlight} />
+              <AppointmentList items={items} highlight={highlight} run={run} busy={busy} setToast={setToast} />
             </section>
           ) : null;
         })}

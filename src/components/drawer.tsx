@@ -1,3 +1,4 @@
+import { useLoading } from "@/components/global-loader";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { focus, outlineButton, primaryButton } from "./controls";
@@ -48,12 +49,13 @@ export function DrawerSection({ title, hint, children }: { title: string; hint?:
 
 /** Summary of the choice, then Cancel and the submit button. */
 export function DrawerFooter({ submit, onCancel, busy, children }: { submit: string; onCancel: () => void; busy?: boolean; children: React.ReactNode }) {
+  useLoading(busy);
   return (
     <footer className="flex flex-col gap-3 border-t bg-card p-4">
       {children}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className={outlineButton}>Cancel</button>
-        <button type="submit" disabled={busy} className={cn(primaryButton, "flex-1")}>{busy ? "Saving…" : submit}</button>
+        <button type="submit" disabled={busy} aria-busy={busy} className={cn(primaryButton, "flex-1 disabled:opacity-70")}>{submit}</button>
       </div>
     </footer>
   );
