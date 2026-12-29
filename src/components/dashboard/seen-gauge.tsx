@@ -12,7 +12,7 @@ export function SeenGauge({ percent }: { percent: number }) {
       <ChartContainer config={config} className="aspect-auto h-full w-full">
         <RadialBarChart data={[{ percent }]} innerRadius="76%" outerRadius="100%" startAngle={90} endAngle={-270}>
           <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-          <RadialBar dataKey="percent" background cornerRadius={20} fill="var(--color-percent)" />
+          <RadialBar isAnimationActive={false} dataKey="percent" background cornerRadius={20} fill="var(--color-percent)" />
         </RadialBarChart>
       </ChartContainer>
       <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-xl leading-6 font-bold">

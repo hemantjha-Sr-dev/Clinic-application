@@ -2,20 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, CalendarDays, CalendarPlus, CircleCheck, Clock } from "lucide-react";
+import { useClinic } from "@/components/clinic-context";
 import { focus, outlineButton, SearchInput } from "@/components/controls";
-import { doctors } from "@/components/dashboard/data";
 import { Panel } from "@/components/dashboard/parts";
 import { PageShell } from "@/components/page-shell";
 import { Picker } from "@/components/picker";
 import { Stats } from "@/components/stats";
 import { Toast, type ToastData } from "@/components/toast";
 import { useHashAction } from "@/components/use-hash-action";
+import { addDays } from "@/lib/clock";
 import { formatDate } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import { byTime } from "@/lib/queue";
 import { cn } from "@/lib/utils";
 import { BookingDrawer } from "./booking-drawer";
 import { AppointmentList, columns } from "./list";
-import { appointmentStore, byTime, days, TODAY } from "./store";
 
 const groups = [
   { label: "Morning", from: "00:00", to: "12:00" },
@@ -24,16 +24,19 @@ const groups = [
 ];
 
 export function AppointmentBoard() {
-  const all = useStore(appointmentStore);
-  const [date, setDate] = useState(TODAY);
+  const { appointments: all, doctors, today } = useClinic();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  const [chosen, setDate] = useState(today);
+  // past midnight the chosen day can drop out of the week
+  const date = days.includes(chosen) ? chosen : today;
   const [doctorId, setDoctorId] = useState("all");
   const [query, setQuery] = useState("");
   const [onlyUnconfirmed, setOnlyUnconfirmed] = useState(false);
   const [booking, setBooking] = useState(false);
-  const [highlight, setHighlight] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastData>(null);
-  const openDrawer = useCallback(() => setBooking(true), []);
-  const closeToast = useCallback(() => setToast(null), []);
+  const openDrawer = useCallback(() => setBooking(true), [setBooking]);
+  const closeToast = useCallback(() => setToast(null), [setToast]);
   useHashAction("#new", openDrawer);
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export function AppointmentBoard() {
                   focus, selected ? "shine text-hero-foreground" : "bg-soft/40 hover:bg-soft",
                 )}
               >
-                <span className="text-xs leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>
+                <span className="text-xs leading-4">{d === today ? "Today" : formatDate(d, { weekday: "short" })}</span>
                 <span className="text-lg leading-6 font-bold">{formatDate(d, { day: "numeric" })}</span>
                 <span className={cn("text-[11px] leading-4 whitespace-nowrap", !selected && (booked ? "font-semibold text-primary" : "text-muted-foreground"))}>
                   {booked || "–"}<span className="hidden md:inline">{booked ? " booked" : ""}</span>

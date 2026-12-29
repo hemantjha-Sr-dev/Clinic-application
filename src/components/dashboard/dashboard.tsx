@@ -1,26 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { Activity, ChartLine, CalendarDays, Siren, Stethoscope, Users } from "lucide-react";
+import { useClinic } from "@/components/clinic-context";
 import { focus } from "@/components/controls";
-import { appointmentStore, byTime, checkIn, confirm, isOpen, TODAY } from "@/components/appointments/store";
 import { PageHeader, pageContent } from "@/components/page-shell";
-import { callNext } from "@/components/queue/store";
+import { Toast } from "@/components/toast";
+import { useAction } from "@/components/use-action";
 import { formatTime } from "@/lib/format";
-import { userName } from "@/lib/session";
-import { useStore } from "@/lib/store";
+import { byTime, isOpen, sumBy } from "@/lib/queue";
+import type { Appointment, Doctor } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { callNext, checkIn, setAppointment } from "@/server/actions";
 import { StatusDonut } from "./charts";
 import { HourlyChart } from "./hourly-chart";
 import { SeenGauge } from "./seen-gauge";
-import { doctorById } from "./data";
-import { sumBy, useDoctors } from "./live";
 import { Initials, Panel } from "./parts";
 
-type Doctors = ReturnType<typeof useDoctors>;
-// the signed-in name does not change while the page is open; a fixed function avoids resubscribing on each render
-const noSubscribe = () => () => {};
+type Doctors = Doctor[];
+type Run = ReturnType<typeof useAction>["run"];
 
 function CardTitle({ icon: Icon, children, href }: { icon: typeof Users; children: React.ReactNode; href?: string }) {
   return (
@@ -34,7 +32,7 @@ function CardTitle({ icon: Icon, children, href }: { icon: typeof Users; childre
   );
 }
 
-function Emergencies({ doctors }: { doctors: Doctors }) {
+function Emergencies({ doctors, run, busy }: { doctors: Doctors; run: Run; busy: boolean }) {
   // waiting lists put emergencies first, so callNext calls each doctor's first one
   const list = doctors.flatMap((d) =>
     d.waiting.filter((e) => e.emergency).map((patient, i) => ({ doctor: d, patient, callable: i === 0 })),
@@ -46,14 +44,14 @@ function Emergencies({ doctors }: { doctors: Doctors }) {
       {list.length ? (
         <ul className="flex flex-col gap-2 xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
           {list.map(({ doctor, patient, callable }) => (
-            <li key={`${doctor.id}-${patient.token}`} className="flex max-h-16 flex-1 items-center gap-2 rounded-xl bg-destructive/5 py-1 pr-2 pl-3">
+            <li key={patient.id} className="flex max-h-16 flex-1 items-center gap-2 rounded-xl bg-destructive/5 py-1 pr-2 pl-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{patient.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{patient.note} · {doctor.name}</p>
               </div>
               {callable && (
                 <button
-                  type="button" onClick={() => callNext(doctor.id)} aria-label={`Call ${patient.name} now`}
+                  type="button" disabled={busy} onClick={() => run(() => callNext(doctor.id))} aria-label={`Call ${patient.name} now`}
                   className={cn("h-11 shrink-0 rounded-full bg-destructive px-3 text-xs font-bold text-destructive-foreground md:h-7", focus)}
                 >
                   Call now
@@ -69,7 +67,8 @@ function Emergencies({ doctors }: { doctors: Doctors }) {
 
 /** Today's three headline numbers, each a way into its page. */
 function Summary({ doctors }: { doctors: Doctors }) {
-  const today = useStore(appointmentStore).filter((a) => a.date === TODAY && a.status !== "cancelled");
+  const { appointments, today: date } = useClinic();
+  const today = appointments.filter((a) => a.date === date && a.status !== "cancelled");
   const waiting = sumBy(doctors, (d) => d.waiting.length);
   const patients = waiting + sumBy(doctors, (d) => d.done + d.skipped + (d.current ? 1 : 0));
   const rows = [
@@ -127,7 +126,7 @@ function QueueTable({ doctors }: { doctors: Doctors }) {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={`${r.doctor}-${r.token}`} className="h-11 *:snap-start bg-soft/40 transition-colors duration-150 *:truncate *:first:rounded-l-xl *:last:rounded-r-xl hover:bg-soft">
+              <tr key={r.id} className="h-11 *:snap-start bg-soft/40 transition-colors duration-150 *:truncate *:first:rounded-l-xl *:last:rounded-r-xl hover:bg-soft">
                 <td className="px-2"><span className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg border bg-card px-1.5 font-bold text-primary shadow-xs">{r.token}</span></td>
                 <td className="px-2">
                   <span className="flex items-center gap-2">
@@ -156,9 +155,11 @@ function QueueTable({ doctors }: { doctors: Doctors }) {
   );
 }
 
-function Appointments() {
-  const open = useStore(appointmentStore)
-    .filter((a) => a.date === TODAY && isOpen(a))
+function Appointments({ doctors, run, busy }: { doctors: Doctors; run: Run; busy: boolean }) {
+  const { appointments, today } = useClinic();
+  const act = (a: Appointment) => run(() => (a.status === "pending" ? setAppointment(a.id, "confirmed") : checkIn(a.id)));
+  const open = appointments
+    .filter((a) => a.date === today && isOpen(a))
     .sort(byTime)
     .slice(0, 4);
   return (
@@ -172,10 +173,10 @@ function Appointments() {
               <Initials name={a.name} className="size-8 text-[11px]" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{a.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{doctorById(a.doctorId)?.name}</p>
+                <p className="truncate text-xs text-muted-foreground">{doctors.find((d) => d.id === a.doctorId)?.name}</p>
               </div>
               <button
-                type="button" onClick={() => (a.status === "pending" ? confirm(a.id) : checkIn(a))}
+                type="button" disabled={busy} onClick={() => act(a)}
                 aria-label={`${a.status === "pending" ? "Confirm" : "Check in"} ${a.name}`}
                 className={cn(
                   "h-11 w-20 shrink-0 rounded-full text-xs font-bold md:h-7",
@@ -256,12 +257,13 @@ function ClinicStatus({ doctors }: { doctors: Doctors }) {
   );
 }
 
-function NowServing({ doctors }: { doctors: Doctors }) {
+function NowServing({ doctors, run, busy }: { doctors: Doctors; run: Run; busy: boolean }) {
   return (
     // on desktop it ends level with the queue card beside it
     <Panel className="flex flex-col md:p-4 xl:h-[25.625rem]">
       <CardTitle icon={Stethoscope} href="/doctors">Now serving</CardTitle>
       <ul className="flex flex-1 flex-col gap-2">
+        {!doctors.length && <li className="text-sm text-muted-foreground"><Link href="/doctors" className="font-bold text-link">Add a doctor</Link> to start a queue.</li>}
         {doctors.map((d) => (
           <li key={d.id} className="flex flex-1 flex-col justify-center gap-2 rounded-xl bg-soft/40 px-3 py-2 transition-colors hover:bg-soft">
             <div className="flex items-center gap-2.5">
@@ -273,7 +275,7 @@ function NowServing({ doctors }: { doctors: Doctors }) {
               <p className="flex h-10 min-w-11 items-center justify-center rounded-lg bg-card px-2 text-xl font-bold text-primary shadow-xs"><span className="sr-only">Token </span>{d.serving ?? "–"}</p>
             </div>
             <button
-              type="button" onClick={() => callNext(d.id)} disabled={d.serving === undefined && !d.waiting.length}
+              type="button" onClick={() => run(() => callNext(d.id))} disabled={busy || (d.serving === undefined && !d.waiting.length)}
               aria-label={`Call next for ${d.name}`}
               className={cn("h-11 w-full rounded-full bg-card text-xs font-bold text-primary shadow-xs transition-all duration-200 hover:bg-primary hover:text-primary-foreground active:scale-[0.98] disabled:opacity-50 md:h-7", focus)}
             >
@@ -287,21 +289,21 @@ function NowServing({ doctors }: { doctors: Doctors }) {
 }
 
 export function Dashboard() {
-  const doctors = useDoctors();
-  // read in the browser only: the server does not know who signed in
-  const name = useSyncExternalStore(noSubscribe, userName, () => "");
+  const { doctors, user, now } = useClinic();
+  const { run, busy, toast, closeToast } = useAction();
+  const greeting = now < "12:00" ? "Good Morning" : now < "17:00" ? "Good Afternoon" : "Good Evening";
 
   return (
     <div className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:gap-3 xl:overflow-hidden xl:pt-1 xl:pb-4")}>
       {/* phones show emergencies before the queue; wide screens put the greeting and queue in the middle, with the side columns reaching the top */}
       <div className="grid animate-in grid-cols-1 items-start gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:items-stretch xl:gap-3 duration-500 fade-in slide-in-from-bottom-2 lg:grid-cols-2 xl:grid-cols-[280px_minmax(0,1fr)_280px] 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
         <div className="min-w-0 lg:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mb-1">
-          <PageHeader title={name ? `Good Morning, ${name}!` : "Good Morning!"} subtitle="Here's Your Hospital Overview Today" />
+          <PageHeader title={`${greeting}, ${user.name.split(" ")[0]}!`} subtitle="Here's Your Hospital Overview Today" />
         </div>
         <div className="flex min-w-0 flex-col gap-4 order-2 lg:order-1 lg:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-start-2 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2">
           <QueueTable doctors={doctors} />
           <div className="grid gap-4 md:grid-cols-2 xl:grow xl:gap-3">
-            <Appointments />
+            <Appointments doctors={doctors} run={run} busy={busy} />
             <Analytics doctors={doctors} />
           </div>
         </div>
@@ -309,12 +311,12 @@ export function Dashboard() {
           {/* on desktop these two end level with the queue card */}
           <div className="flex flex-col gap-4 xl:h-[25.625rem] xl:gap-3">
             <Summary doctors={doctors} />
-            <Emergencies doctors={doctors} />
+            <Emergencies doctors={doctors} run={run} busy={busy} />
           </div>
           <ClinicStatus doctors={doctors} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 order-3 xl:order-none xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:-m-2 xl:min-h-0 xl:gap-3 xl:overflow-y-auto xl:p-2 xl:*:shrink-0 xl:*:last:grow">
-          <NowServing doctors={doctors} />
+          <NowServing doctors={doctors} run={run} busy={busy} />
           <Panel className="flex flex-col md:p-4">
             <CardTitle icon={ChartLine}>Patients per hour</CardTitle>
             <div className="h-48 xl:h-auto xl:min-h-28 xl:flex-1">
@@ -323,6 +325,7 @@ export function Dashboard() {
           </Panel>
         </div>
       </div>
+      <Toast toast={toast} onClose={closeToast} />
     </div>
   );
 }

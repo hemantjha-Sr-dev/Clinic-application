@@ -1,21 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarClock, Ellipsis, X } from "lucide-react";
+import { useClinic } from "@/components/clinic-context";
 import { focus } from "@/components/controls";
-import { doctorById } from "@/components/dashboard/data";
 import { Initials } from "@/components/dashboard/parts";
-import { Toast, type ToastData } from "@/components/toast";
+import { Toast } from "@/components/toast";
+import { useAction } from "@/components/use-action";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatTime } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import { byTime, isOpen, statusLabel } from "@/lib/queue";
+import type { Appointment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BookingDrawer } from "./booking-drawer";
-import { type Appointment, appointmentStore, byTime, cancel, checkIn, confirm, isOpen, NOW, statusLabel, TODAY } from "./store";
+import { checkIn, setAppointment } from "@/server/actions";
 
 const badge = {
   confirmed: "bg-success-soft before:bg-success",
@@ -30,14 +32,13 @@ export const columns = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2
 // a fixed ref callback runs once when the row gets it, not on every render, so it never pulls the scroll back
 const reveal = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: "nearest" });
 
-export function AppointmentList({ items, highlight }: { items: Appointment[]; highlight?: number | null }) {
-  const all = useStore(appointmentStore);
+export function AppointmentList({ items, highlight }: { items: Appointment[]; highlight?: string | null }) {
+  const { appointments, doctors, today, now } = useClinic();
+  const { run, busy, toast, setToast, closeToast } = useAction();
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [moving, setMoving] = useState<Appointment | null>(null);
-  const [flash, setFlash] = useState<number | null>(null);
-  const [toast, setToast] = useState<ToastData>(null);
-  const closeToast = useCallback(() => setToast(null), []);
-  const nextId = all.filter((a) => a.date === TODAY && isOpen(a) && a.time >= NOW).sort(byTime)[0]?.id;
+  const [flash, setFlash] = useState<string | null>(null);
+  const nextId = appointments.filter((a) => a.date === today && isOpen(a) && a.time >= now).sort(byTime)[0]?.id;
 
   useEffect(() => {
     if (flash === null) return;
@@ -50,9 +51,9 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
       <ul className="flex flex-col gap-1.5 xl:gap-1">
         {items.map((a) => {
           const open = isOpen(a);
-          const late = open && a.date === TODAY && a.time < NOW;
+          const late = open && a.date === today && a.time < now;
           const isNext = a.id === nextId;
-          const { name: doctor, room } = doctorById(a.doctorId) ?? {};
+          const { name: doctor, room } = doctors.find((d) => d.id === a.doctorId) ?? {};
           return (
             <li
               key={a.id}
@@ -86,10 +87,10 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
               </span>
               <div className="col-start-1 row-start-3 md:col-start-auto md:row-start-auto">
                 {a.status === "pending" && (
-                  <button type="button" onClick={() => confirm(a.id)} className={cn(action, "bg-warning-soft text-warning-foreground")}>Confirm</button>
+                  <button type="button" disabled={busy} onClick={() => run(() => setAppointment(a.id, "confirmed"))} className={cn(action, "bg-warning-soft text-warning-foreground")}>Confirm</button>
                 )}
-                {a.status === "confirmed" && a.date === TODAY && (
-                  <button type="button" onClick={() => checkIn(a)} className={cn(action, "shine text-hero-foreground")}>Check in</button>
+                {a.status === "confirmed" && a.date === today && (
+                  <button type="button" disabled={busy} onClick={() => run(() => checkIn(a.id))} className={cn(action, "shine text-hero-foreground")}>Check in</button>
                 )}
                 {a.token && <span className="flex h-8 w-24 items-center justify-center rounded-full bg-card text-[13px] font-bold text-primary shadow-xs">Token {a.token}</span>}
               </div>
@@ -125,7 +126,7 @@ export function AppointmentList({ items, highlight }: { items: Appointment[]; hi
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="h-11 md:h-9">Keep it</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" className="h-11 md:h-9" onClick={() => { if (cancelling) cancel(cancelling.id); setCancelling(null); }}>
+            <AlertDialogAction variant="destructive" className="h-11 md:h-9" onClick={() => { if (cancelling) { const id = cancelling.id; run(() => setAppointment(id, "cancelled")); } setCancelling(null); }}>
               Cancel appointment
             </AlertDialogAction>
           </AlertDialogFooter>

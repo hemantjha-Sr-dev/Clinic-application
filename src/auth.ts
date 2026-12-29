@@ -1,0 +1,69 @@
+import bcrypt from "bcryptjs";
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import { z } from "zod";
+import { createAccount } from "@/server/accounts";
+import { db } from "@/server/db";
+
+declare module "next-auth" {
+  interface Session { uid?: string; version?: number }
+}
+
+export const googleEnabled = () => !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+
+const credentials = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(8).max(72) });
+
+/** Finds or creates the account behind a verified Google profile. */
+async function googleAccount(googleId: string, email: string, name: string) {
+  const known = await db.user.findUnique({ where: { googleId } });
+  if (known) return known;
+  const sameEmail = await db.user.findUnique({ where: { email } });
+  if (!sameEmail) return createAccount({ name, email, googleId });
+  // Sign-up does not verify email addresses, so whoever set this password may not own the address.
+  // Google has verified the owner: drop the password and end older sessions.
+  return db.user.update({
+    where: { id: sameEmail.id },
+    data: { googleId, passwordHash: null, sessionVersion: { increment: 1 } },
+  });
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  session: { strategy: "jwt" },
+  pages: { signIn: "/login", error: "/login" },
+  trustHost: true,
+  providers: [
+    Google,
+    Credentials({
+      credentials: { email: {}, password: {} },
+      async authorize(input) {
+        const parsed = credentials.safeParse(input);
+        if (!parsed.success) return null;
+        const user = await db.user.findUnique({ where: { email: parsed.data.email } });
+        if (!user?.passwordHash || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return null;
+        return { id: user.id, name: user.name, email: user.email };
+      },
+    }),
+  ],
+  callbacks: {
+    signIn({ account, profile }) {
+      return account?.provider !== "google" || profile?.email_verified === true;
+    },
+    // the token carries our own user id and session version
+    async jwt({ token, user, account, profile }) {
+      if (account?.provider === "google" && profile?.email) {
+        const found = await googleAccount(account.providerAccountId, profile.email.toLowerCase(), profile.name ?? "Staff");
+        token.uid = found.id;
+        token.version = found.sessionVersion;
+      } else if (user?.id) {
+        const found = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+        token.uid = found.id;
+        token.version = found.sessionVersion;
+      }
+      return token;
+    },
+    session({ session, token }) {
+      return { ...session, uid: token.uid as string | undefined, version: token.version as number | undefined };
+    },
+  },
+});

@@ -2,7 +2,7 @@
 
 A queue and token management web app for clinics. Staff manage appointments and the day's queue, patients take a token and follow their turn, and the waiting room sees it on a TV screen.
 
-> **Status:** the frontend is complete and runs on sample data. The backend is not built yet.
+> **Status:** frontend and backend are built. Not deployed yet.
 
 ## Features
 
@@ -17,33 +17,33 @@ A queue and token management web app for clinics. Staff manage appointments and 
 
 ## Tech stack
 
-**Frontend (done)**
+**Frontend**
 
 - Next.js 16 (App Router), React 19, TypeScript
 - Tailwind CSS v4, shadcn/ui, Base UI
 - Recharts, Lucide icons, Zod
 - PWA with a web app manifest and app icons
 
-**Backend (planned)**
+**Backend**
 
 - Next.js (Route Handlers and Server Actions)
 - PostgreSQL with Prisma
 - NextAuth (Auth.js) with Google login
 
-## Demo limits
-
-- Queue and appointment data is saved in the browser's `localStorage`, so it is not shared between devices.
-- Sign-in is a demo and protects nothing. Do not use a real password.
-- Google login is not added yet.
-
 ## Getting started
+
+You need Node.js and a PostgreSQL database.
 
 ```bash
 npm install
+cp .env.example .env    # then fill in the values
+npm run db:migrate      # creates the tables
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and choose **Explore the demo**.
+Open [http://localhost:3000](http://localhost:3000), create an account, then add a doctor.
+
+Google sign-in needs an OAuth client with the redirect URI `http://localhost:3000/api/auth/callback/google`.
 
 ## Pages
 
@@ -56,15 +56,17 @@ Open [http://localhost:3000](http://localhost:3000) and choose **Explore the dem
 | `/patients` | Staff | Patient records |
 | `/doctors` | Staff | Doctor list |
 | `/settings` | Staff | Clinic settings |
-| `/c/demo-clinic` | Patient | Take a token |
+| `/c/[clinic]` | Patient | Take a token |
 | `/t/[token]` | Patient | Token status |
-| `/tv/demo` | Waiting room | TV display |
+| `/tv/[clinic]` | Waiting room | TV display |
 
 ## Roadmap
 
 - [x] Frontend
-- [ ] PostgreSQL database with Prisma
-- [ ] NextAuth with Google login
-- [ ] Shared live queue across devices
+- [x] PostgreSQL database with Prisma
+- [x] NextAuth with Google login
+- [x] Shared live queue across devices
 - [ ] Offline support with a service worker
+- [ ] Forgot password
+- [ ] Login rate limiting
 - [ ] Deployment and live link

@@ -3,19 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ellipsis, Plus, RotateCcw, Siren, SkipForward } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { useClinic } from "@/components/clinic-context";
 import { focus, outlineButton, Tabs } from "@/components/controls";
-import { doctors } from "@/components/dashboard/data";
 import { Panel } from "@/components/dashboard/parts";
 import { PageHeader, pageContent } from "@/components/page-shell";
-import { Toast, type ToastData } from "@/components/toast";
+import { Toast } from "@/components/toast";
+import { useAction } from "@/components/use-action";
 import { useHashAction } from "@/components/use-hash-action";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useStore } from "@/lib/store";
+import { byPriority } from "@/lib/queue";
 import { cn } from "@/lib/utils";
+import { callNext, recall, undoCall, updateToken } from "@/server/actions";
+import Link from "next/link";
 import { AddTokenDrawer } from "./add-token-drawer";
-import { byPriority, callNext, type Entry, queueStore, waitingIn } from "./store";
 
-const MINUTES_PER_PATIENT = 6;
 const WAIT_WARNING_MINUTES = 30;
 const heroFocus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hero-foreground";
 const quiet = cn("h-11 rounded-full px-3 text-[15px] font-semibold hover:bg-hero-panel disabled:opacity-50", heroFocus);
@@ -29,19 +30,18 @@ function EmergencyBadge() {
 }
 
 export function QueueBoard() {
-  const [doctorId, setDoctorId] = useState(doctors[0].id);
+  const { doctors, clinic } = useClinic();
+  const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? "");
   const [tab, setTab] = useState<"waiting" | "done" | "skipped">("waiting");
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState<ToastData>(null);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [called, setCalled] = useState<number | null>(null);
-  const queues = useStore(queueStore);
+  const { run, busy, toast, setToast, closeToast } = useAction();
 
   const openDrawer = useCallback(() => setAdding(true), []);
-  const closeToast = useCallback(() => setToast(null), []);
 
   useHashAction("#add", openDrawer);
-  // /queue#iyer opens that doctor's queue
+  // /queue#<doctor id> opens that doctor's queue
   useEffect(() => {
     const id = location.hash.slice(1);
     if (!doctors.some((d) => d.id === id)) return;
@@ -50,16 +50,16 @@ export function QueueBoard() {
       history.replaceState(null, "", location.pathname);
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [doctors]);
 
-  const queue = queues[doctorId];
-  const serving = queue.find((e) => e.status === "serving");
-  const waiting = waitingIn(queue);
+  const doctor = doctors.find((d) => d.id === doctorId) ?? doctors[0];
+  const serving = doctor?.current;
+  const waiting = doctor?.waiting ?? [];
   const next = waiting[0];
   const lists = {
     waiting,
-    done: queue.filter((e) => e.status === "done").sort(byPriority),
-    skipped: queue.filter((e) => e.status === "skipped").sort(byPriority),
+    done: (doctor?.entries ?? []).filter((e) => e.status === "done").sort(byPriority),
+    skipped: (doctor?.entries ?? []).filter((e) => e.status === "skipped").sort(byPriority),
   };
   const rows = lists[tab];
   const tabs = [
@@ -68,8 +68,7 @@ export function QueueBoard() {
     { value: "skipped", label: `Skipped ${lists.skipped.length}` },
   ] as const;
 
-  const patch = (token: number, change: Partial<Entry>) =>
-    queueStore.set((q) => ({ ...q, [doctorId]: q[doctorId].map((e) => (e.token === token ? { ...e, ...change } : e)) }));
+  const patch = (id: string, change: Parameters<typeof updateToken>[1]) => run(() => updateToken(id, change).then(() => ({})));
   const selectDoctor = (id: string) => {
     setDoctorId(id);
     setCalled(null);
@@ -77,31 +76,45 @@ export function QueueBoard() {
 
   /** Collapses the row first, then moves the queue on and offers Undo. */
   const call = () => {
-    if (!next || leaving !== null) return;
-    const id = doctorId;
-    const token = next.token;
-    const previous = serving?.token;
-    const finish = () => {
-      callNext(id);
+    if (!next || leaving !== null || busy) return;
+    const finish = async () => {
+      const result = await run(() => callNext(doctor.id));
       setLeaving(null);
-      setCalled(token);
+      if (!("calledId" in result) || !result.calledId) return;
+      const { calledId, previousId, token } = result;
+      setCalled(token ?? null);
       setToast({
         message: `Token ${token} called`,
         undo: () => {
           setCalled(null);
-          queueStore.set((q) =>
-            // skip if the queue has moved on since this call
-            q[id].some((e) => e.token === token && e.status === "serving")
-              ? { ...q, [id]: q[id].map((e) => (e.token === token ? { ...e, status: "waiting" } : e.token === previous ? { ...e, status: "serving" } : e)) }
-              : q,
-          );
+          run(() => undoCall(calledId, previousId));
         },
       });
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
-    setLeaving(token);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void finish();
+    setLeaving(next.token);
     setTimeout(finish, 250);
   };
+
+  const callAgain = async () => {
+    if (!serving) return;
+    const result = await run(() => recall(serving.id));
+    if (!result.error) setToast({ message: `Token ${serving.token} recalled` });
+  };
+
+  if (!doctor) {
+    return (
+      <AppShell active="/queue">
+        <main className={cn(pageContent, "pb-28 md:pb-6")}>
+          <PageHeader title="Queue" />
+          <Panel className="flex flex-col items-center gap-4 py-10">
+            <p className="font-semibold">Add a doctor to start a queue</p>
+            <Link href="/doctors" className={outlineButton}><Plus className="size-[18px]" /> Add doctor</Link>
+          </Panel>
+        </main>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell active="/queue" onAdd={openDrawer}>
@@ -114,16 +127,16 @@ export function QueueBoard() {
         <div role="group" aria-label="Doctor" className="grid grid-cols-3 gap-2 md:gap-4">
           {doctors.map((d) => (
             <button
-              key={d.id} type="button" aria-pressed={d.id === doctorId} onClick={() => selectDoctor(d.id)}
+              key={d.id} type="button" aria-pressed={d.id === doctor.id} onClick={() => selectDoctor(d.id)}
               className={cn(
                 "card-surface flex min-h-11 min-w-0 flex-col justify-center rounded-xl bg-card px-3 py-1 text-left text-sm hover:bg-soft md:h-11 md:flex-row md:items-center md:justify-start md:gap-1 md:px-2 md:py-0 md:text-[13px] lg:px-3 lg:text-sm",
-                focus, d.id === doctorId && "border-primary bg-soft ring-1 ring-primary",
+                focus, d.id === doctor.id && "border-primary bg-soft ring-1 ring-primary",
               )}
             >
               <span className="truncate font-bold md:shrink-0">{d.name}</span>
               <span className="truncate text-muted-foreground"><span className="hidden md:inline">· </span>{d.room}</span>
               <span className="truncate font-semibold">
-                <span className="hidden md:inline">· </span>{waitingIn(queues[d.id]).length}
+                <span className="hidden md:inline">· </span>{d.waiting.length}
                 <span className="md:sr-only lg:not-sr-only"> waiting</span>
               </span>
             </button>
@@ -163,15 +176,15 @@ export function QueueBoard() {
             </div>
             <div className="flex items-center gap-1">
               <button
-                type="button" disabled={!next || leaving !== null} onClick={call}
+                type="button" disabled={!next || leaving !== null || busy} onClick={call}
                 className={cn("h-11 flex-1 rounded-full bg-card px-4 text-[15px] font-bold whitespace-nowrap text-hero-to hover:bg-secondary disabled:opacity-60 md:flex-none", heroFocus)}
               >
                 {next ? `Call token ${next.token}` : "Call next"}
               </button>
-              <button type="button" disabled={!serving} title="Call the current token again" onClick={() => setToast({ message: `Token ${serving?.token} recalled` })} className={quiet}>
+              <button type="button" disabled={!serving} title="Call the current token again" onClick={callAgain} className={quiet}>
                 Recall
               </button>
-              <button type="button" disabled={!serving} title="Skip the current token" onClick={() => serving && patch(serving.token, { status: "skipped" })} className={quiet}>
+              <button type="button" disabled={!serving} title="Skip the current token" onClick={() => serving && patch(serving.id, { status: "skipped" })} className={quiet}>
                 Skip
               </button>
             </div>
@@ -200,10 +213,10 @@ export function QueueBoard() {
           <ul className="flex flex-col gap-1.5 xl:min-h-0 xl:snap-y xl:overflow-y-auto">
             {rows.map((e, i) => {
               const urgent = tab === "waiting" && e.emergency;
-              const wait = (i + 1) * MINUTES_PER_PATIENT;
+              const wait = (i + 1) * clinic.minutesPerPatient;
               return (
                 <li
-                  key={e.token}
+                  key={e.id}
                   className={cn(
                     "flex h-13 shrink-0 snap-end items-center xl:h-12 gap-2 overflow-hidden rounded-xl px-2 motion-safe:transition-[height,opacity] motion-safe:duration-[250ms] md:gap-4",
                     urgent ? "bg-destructive/10" : "bg-soft/40 hover:bg-soft",
@@ -234,16 +247,16 @@ export function QueueBoard() {
                         {tab === "waiting" ? (
                           <>
                             {!e.emergency && (
-                              <DropdownMenuItem className="min-h-11" onClick={() => patch(e.token, { emergency: true })}>
+                              <DropdownMenuItem className="min-h-11" onClick={() => patch(e.id, { emergency: true })}>
                                 <Siren /> Mark urgent
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuItem className="min-h-11" onClick={() => patch(e.token, { status: "skipped" })}>
+                            <DropdownMenuItem className="min-h-11" onClick={() => patch(e.id, { status: "skipped" })}>
                               <SkipForward /> Skip
                             </DropdownMenuItem>
                           </>
                         ) : (
-                          <DropdownMenuItem className="min-h-11" onClick={() => patch(e.token, { status: "waiting" })}>
+                          <DropdownMenuItem className="min-h-11" onClick={() => patch(e.id, { status: "waiting" })}>
                             <RotateCcw /> Return to queue
                           </DropdownMenuItem>
                         )}
@@ -258,7 +271,7 @@ export function QueueBoard() {
       </main>
       <Toast toast={toast} onClose={closeToast} />
       <AddTokenDrawer
-        open={adding} onOpenChange={setAdding} doctorId={doctorId}
+        open={adding} onOpenChange={setAdding} doctorId={doctor.id}
         onAdded={(id) => { selectDoctor(id); setTab("waiting"); }}
       />
     </AppShell>

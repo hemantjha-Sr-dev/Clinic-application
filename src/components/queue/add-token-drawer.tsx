@@ -2,38 +2,42 @@
 
 import { useRef, useState } from "react";
 import { Ticket } from "lucide-react";
+import { useClinic } from "@/components/clinic-context";
 import { Field } from "@/components/controls";
-import { doctors } from "@/components/dashboard/data";
 import { Initials } from "@/components/dashboard/parts";
 import { choice, Drawer, DrawerBody, DrawerFooter, DrawerSection } from "@/components/drawer";
-import { useStore } from "@/lib/store";
+import { nextToken } from "@/lib/queue";
 import { cn } from "@/lib/utils";
-import { addToQueue, queueStore, waitingIn } from "./store";
+import { addToken } from "@/server/actions";
 
 const reasons = ["Check-up", "Follow-up", "Fever", "Cough", "Vaccination"];
 function TokenForm({ doctorId, nameRef, onCancel, onAdded }: {
   doctorId: string; nameRef: React.RefObject<HTMLInputElement | null>; onCancel: () => void; onAdded: (doctorId: string) => void;
 }) {
-  const queues = useStore(queueStore);
-  const [doctor, setDoctor] = useState(doctorId);
+  const { doctors } = useClinic();
+  const [chosen, setDoctor] = useState(doctorId);
   const [name, setName] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  // the same numbering addToQueue uses
-  const token = Math.max(0, ...queues[doctor].map((e) => e.token)) + 1;
-  const ahead = waitingIn(queues[doctor]).length;
-  const selected = doctors.find((d) => d.id === doctor);
+  const selected = doctors.find((d) => d.id === chosen) ?? doctors[0];
+  const token = nextToken(selected?.entries ?? []);
+  const ahead = selected?.waiting.length ?? 0;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setError("Enter the patient's name");
+    const fail = (message: string) => {
+      setError(message);
       nameRef.current?.focus();
-      return;
-    }
-    addToQueue(doctor, name.trim(), reason.trim() || "Walk-in");
-    onAdded(doctor);
+    };
+    if (name.trim().length < 2) return fail("Enter the patient's name");
+    if (!selected) return fail("Add a doctor first, on the Doctors page");
+    setBusy(true);
+    const result = await addToken(selected.id, name, reason).catch(() => ({ error: "Something went wrong. Try again." }));
+    setBusy(false);
+    if (result.error) return fail(result.error);
+    onAdded(selected.id);
   };
 
   return (
@@ -60,7 +64,7 @@ function TokenForm({ doctorId, nameRef, onCancel, onAdded }: {
         <DrawerSection title="Doctor">
           <div className="flex flex-col gap-2">
             {doctors.map((d) => {
-              const on = doctor === d.id;
+              const on = selected?.id === d.id;
               return (
                 <button
                   key={d.id} type="button" aria-pressed={on} onClick={() => setDoctor(d.id)}
@@ -71,7 +75,7 @@ function TokenForm({ doctorId, nameRef, onCancel, onAdded }: {
                     <span className="block truncate font-semibold">{d.name}</span>
                     <span className={cn("block text-xs", !on && "text-muted-foreground")}>{d.room}</span>
                   </span>
-                  <span className="shrink-0 text-xs font-semibold">{waitingIn(queues[d.id]).length} waiting</span>
+                  <span className="shrink-0 text-xs font-semibold">{d.waiting.length} waiting</span>
                 </button>
               );
             })}
@@ -79,7 +83,7 @@ function TokenForm({ doctorId, nameRef, onCancel, onAdded }: {
         </DrawerSection>
       </DrawerBody>
 
-      <DrawerFooter submit="Add to queue" onCancel={onCancel}>
+      <DrawerFooter submit="Add to queue" onCancel={onCancel} busy={busy}>
         <div aria-live="polite" className="flex items-center gap-4 rounded-xl bg-soft px-4 py-2">
           <p className="text-3xl font-bold tracking-tight text-primary"><span className="sr-only">Next token </span>{token}</p>
           <p className="min-w-0">
