@@ -1,23 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Building2, Clock, LogOut, QrCode, Stethoscope, Tv, Users } from "lucide-react";
+import { useClinic } from "@/components/clinic-context";
 import { Field, focus, outlineButton, primaryButton, Tabs } from "@/components/controls";
 import { Panel } from "@/components/dashboard/parts";
-import { Toast, type ToastData } from "@/components/toast";
+import { Toast } from "@/components/toast";
+import { useAction } from "@/components/use-action";
 import { dictionaries } from "@/lib/i18n";
-import { signOut } from "@/lib/session";
 import { cn } from "@/lib/utils";
-
-const initial = { name: "Demo Clinic", phone: "98XXXXXX00", minutes: "6", opens: "09:00", closes: "17:00", language: "en" };
-
-const screens = [
-  { href: "/patients", label: "Patients", note: "Records and visits", icon: Users, inTopBar: true },
-  { href: "/doctors", label: "Doctors", note: "Rooms and queues", icon: Stethoscope, inTopBar: true },
-  { href: "/c/demo-clinic", label: "Patient token page", note: "Patients take a token", icon: QrCode, inTopBar: false },
-  { href: "/tv/demo", label: "TV display", note: "For the waiting room", icon: Tv, inTopBar: false },
-] as const;
+import { saveSettings } from "@/server/actions";
+import { logOut } from "@/server/auth-actions";
 
 const tile = cn("card-surface group flex h-full min-w-0 items-center gap-4 rounded-card bg-card p-4 transition-all duration-200 hover:border-mid hover:shadow-lg", focus);
 const tileIcon = "flex size-12 shrink-0 items-center justify-center rounded-xl bg-soft text-primary";
@@ -41,16 +35,38 @@ function Section({ icon: Icon, title, note, children }: { icon: typeof Users; ti
 }
 
 export function SettingsBoard() {
-  const [values, setValues] = useState(initial);
-  const [toast, setToast] = useState<ToastData>(null);
-  const closeToast = useCallback(() => setToast(null), []);
-  const changed = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => values[k] !== initial[k]);
-  const bind = (key: keyof typeof initial) => ({
+  const { clinic, doctors } = useClinic();
+  const saved = {
+    name: clinic.name, phone: clinic.phone, minutesPerPatient: String(clinic.minutesPerPatient),
+    opens: clinic.opens, closes: clinic.closes, tvLanguage: clinic.tvLanguage as string,
+  };
+  type Key = keyof typeof saved;
+  // only what was edited is kept here, so fresh data shows in untouched fields
+  const [edits, setEdits] = useState<Partial<typeof saved>>({});
+  const values = { ...saved, ...edits };
+  const changed = (Object.keys(saved) as Key[]).some((k) => values[k] !== saved[k]);
+  const { run, busy, toast, setToast, closeToast } = useAction();
+  const bind = (key: Key) => ({
     value: values[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [key]: e.target.value })),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setEdits((v) => ({ ...v, [key]: e.target.value })),
   });
 
-  const words = dictionaries[values.language === "hi" ? "hi" : "en"];
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = await run(() => saveSettings({ ...values, minutesPerPatient: Number(values.minutesPerPatient), tvLanguage: values.tvLanguage === "hi" ? "hi" : "en" }));
+    if (result.error) return;
+    setEdits({});
+    setToast({ message: "Settings saved" });
+  };
+
+  const screens = [
+    { href: "/patients", label: "Patients", note: "Records and visits", icon: Users, inTopBar: true },
+    { href: "/doctors", label: "Doctors", note: "Rooms and queues", icon: Stethoscope, inTopBar: true },
+    { href: `/c/${clinic.slug}`, label: "Patient token page", note: "Patients take a token", icon: QrCode, inTopBar: false },
+    { href: `/tv/${clinic.slug}`, label: "TV display", note: "For the waiting room", icon: Tv, inTopBar: false },
+  ];
+  const words = dictionaries[values.tvLanguage === "hi" ? "hi" : "en"];
+  const onTv = doctors.find((d) => d.current) ?? doctors[0];
 
   return (
     <>
@@ -58,11 +74,7 @@ export function SettingsBoard() {
       <div className="flex flex-col gap-4 xl:-m-2 xl:min-h-0 xl:!shrink xl:grow xl:overflow-y-auto xl:p-2 xl:*:shrink-0">
         <form
           className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            // no database yet, so say so instead of pretending
-            setToast({ message: "Saving is not connected yet" });
-          }}
+          onSubmit={save}
         >
           <div className="grid gap-4 xl:grid-cols-3">
             <Section icon={Building2} title="Clinic profile" note="Name and contact number">
@@ -74,19 +86,19 @@ export function SettingsBoard() {
                 <Field label="Opens at" type="time" {...bind("opens")} />
                 <Field label="Closes at" type="time" {...bind("closes")} />
               </div>
-              <Field label="Minutes per patient" type="number" min={1} {...bind("minutes")} />
+              <Field label="Minutes per patient" type="number" min={1} {...bind("minutesPerPatient")} />
             </Section>
             <Section icon={Tv} title="TV display" note="Language in the waiting room">
               <Tabs
-                label="TV language" value={values.language}
-                onChange={(language) => setValues((v) => ({ ...v, language }))}
+                label="TV language" value={values.tvLanguage}
+                onChange={(tvLanguage) => setEdits((v) => ({ ...v, tvLanguage }))}
                 options={[{ value: "en", label: "English" }, { value: "hi", label: "Hindi" }]}
               />
-              {/* a sample of the TV's words in the chosen language */}
-              <div aria-hidden lang={values.language} className="shine flex flex-1 flex-col items-center justify-center rounded-xl p-3 text-center text-hero-foreground">
+              {/* what the TV shows now, in the chosen language */}
+              <div aria-hidden lang={values.tvLanguage} className="shine flex flex-1 flex-col items-center justify-center rounded-xl p-3 text-center text-hero-foreground">
                 <p className="text-[13px] font-semibold">{words.nowServing}</p>
-                <p className="text-4xl leading-tight font-extrabold">12</p>
-                <p className="text-[13px]">{words.next}: 13, 14, 15</p>
+                <p className="text-4xl leading-tight font-extrabold">{onTv?.serving ?? "–"}</p>
+                <p className="text-[13px]">{words.next}: {onTv?.waiting.slice(0, 3).map((e) => e.token).join(", ") || "–"}</p>
               </div>
             </Section>
           </div>
@@ -96,10 +108,10 @@ export function SettingsBoard() {
               <span aria-hidden className={cn("size-2 rounded-full", changed ? "bg-warning" : "bg-success")} />
               {changed ? "Unsaved changes" : "No changes"}
             </p>
-            <button type="button" disabled={!changed} onClick={() => setValues(initial)} className={outlineButton}>
+            <button type="button" disabled={!changed} onClick={() => setEdits({})} className={outlineButton}>
               Reset
             </button>
-            <button type="submit" disabled={!changed} className={primaryButton}>
+            <button type="submit" disabled={!changed || busy} className={primaryButton}>
               Save changes
             </button>
           </Panel>
@@ -107,8 +119,8 @@ export function SettingsBoard() {
 
         <ul className="grid gap-4 sm:grid-cols-2 xl:max-h-40 xl:!shrink-0 xl:grow xl:auto-rows-fr xl:grid-cols-3">
           {screens.map(({ href, label, note, icon: Icon, inTopBar }) => (
-            <li key={href} className={cn("min-w-0", inTopBar && "md:hidden")}>
-              <Link href={href === "/tv/demo" ? `${href}?lang=${values.language}` : href} className={tile}>
+            <li key={label} className={cn("min-w-0", inTopBar && "md:hidden")}>
+              <Link href={href} className={tile}>
                 <span className={tileIcon}>
                   <Icon aria-hidden className="size-5" />
                 </span>
@@ -121,7 +133,7 @@ export function SettingsBoard() {
             </li>
           ))}
           <li className="min-w-0">
-            <Link href="/login" onClick={signOut} className={cn(tile, "hover:border-destructive/40")}>
+            <button type="button" onClick={() => logOut()} className={cn(tile, "w-full text-left hover:border-destructive/40")}>
               <span className={cn(tileIcon, "bg-destructive/10 text-destructive")}>
                 <LogOut aria-hidden className="size-5" />
               </span>
@@ -129,7 +141,7 @@ export function SettingsBoard() {
                 <span className="block font-semibold text-destructive">Sign out</span>
                 <span className="block text-[13px] text-muted-foreground">Leave this device</span>
               </span>
-            </Link>
+            </button>
           </li>
         </ul>
       </div>

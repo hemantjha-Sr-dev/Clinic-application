@@ -1,22 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CalendarPlus, CircleCheck } from "lucide-react";
 import { z } from "zod";
+import { useClinic } from "@/components/clinic-context";
 import { Field } from "@/components/controls";
-import { doctorById, doctors } from "@/components/dashboard/data";
 import { Initials } from "@/components/dashboard/parts";
 import { choice, Drawer, DrawerBody, DrawerFooter, DrawerSection } from "@/components/drawer";
+import { addDays, daySlots } from "@/lib/clock";
 import { formatDate, formatTime } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import type { Appointment } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { type Appointment, appointmentStore, book, days, isTaken, NOW, reschedule, TODAY } from "./store";
-
-/** 15-minute slots from 10:00 to 18:00. */
-const slots = Array.from({ length: 33 }, (_, i) => {
-  const minutes = 600 + i * 15;
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
-});
+import { bookAppointment, rescheduleAppointment } from "@/server/actions";
 
 const periods = [
   { label: "Morning", from: 0, to: 12 },
@@ -27,19 +23,24 @@ const periods = [
 const schema = z.object({
   phone: z.string().regex(/^\d{10}$/, "Enter a 10-digit mobile number"),
   name: z.string().trim().min(2, "Enter the patient's name"),
-  doctorId: z.string(),
+  doctorId: z.string().min(1, "Add a doctor first, on the Doctors page"),
   date: z.string(),
   time: z.string().min(1, "Pick a time slot"),
 });
 type Values = z.infer<typeof schema>;
 
 function BookingForm({ editing, onClose, onSaved }: {
-  editing?: Appointment; onClose: () => void; onSaved: (a: { id: number; date: string }) => void;
+  editing?: Appointment; onClose: () => void; onSaved: (a: { id: string; date: string }) => void;
 }) {
-  const all = useStore(appointmentStore);
+  const { doctors, appointments, patients, today, now, clinic } = useClinic();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  const slots = daySlots(clinic.opens, clinic.closes);
+  const [age, setAge] = useState("");
+  const [confirmed, setConfirmed] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [v, setValues] = useState<Values>({
-    phone: editing?.phone ?? "", name: editing?.name ?? "", doctorId: editing?.doctorId ?? doctors[0].id,
-    date: editing && editing.date >= TODAY ? editing.date : TODAY, time: "",
+    phone: editing?.phone ?? "", name: editing?.name ?? "", doctorId: editing?.doctorId ?? doctors[0]?.id ?? "",
+    date: editing && editing.date >= today ? editing.date : today, time: "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof Values, string[]>>>({});
   const [autofilled, setAutofilled] = useState("");
@@ -51,7 +52,7 @@ function BookingForm({ editing, onClose, onSaved }: {
 
   const setPhone = (value: string) => {
     const phone = value.replace(/\D/g, "").slice(0, 10);
-    const known = all.find((a) => a.phone === phone)?.name ?? "";
+    const known = patients.find((a) => a.phone === phone)?.name ?? "";
     // never overwrite a name the user typed
     const fill = v.name === "" || v.name === autofilled;
     set({ phone, ...(fill && { name: known }) });
@@ -59,22 +60,31 @@ function BookingForm({ editing, onClose, onSaved }: {
   };
 
   const unavailable = (time: string) =>
-    (v.date === TODAY && time.padStart(5, "0") <= NOW) || isTaken(v.doctorId, v.date, time.padStart(5, "0"), editing?.id);
+    (v.date === today && time <= now) ||
+    appointments.some((a) => a.id !== editing?.id && a.status !== "cancelled" && a.doctorId === v.doctorId && a.date === v.date && a.time === time);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const result = schema.safeParse(v);
     if (!result.success) return setErrors(z.flattenError(result.error).fieldErrors);
-    if (unavailable(result.data.time)) return setErrors({ time: ["That slot is not available"] });
-    const data = { ...result.data, time: result.data.time.padStart(5, "0") };
-    const id = editing?.id ?? book(data);
-    if (editing) reschedule(editing.id, { doctorId: data.doctorId, date: data.date, time: data.time });
-    onSaved({ id, date: data.date });
+    const { doctorId, date, time, name, phone } = result.data;
+    if (unavailable(time)) return setErrors({ time: ["That slot is not available"] });
+    setBusy(true);
+    const saved = await (editing
+      ? rescheduleAppointment(editing.id, { doctorId, date, time })
+      : bookAppointment({ doctorId, date, time, name, phone, confirmed, age: age ? Number(age) : undefined })
+    ).catch(() => ({ error: "Something went wrong. Try again.", id: undefined, date: undefined }));
+    setBusy(false);
+    if (!saved.id || !saved.date) return setErrors({ time: [saved.error ?? "That slot is not available"] });
+    onSaved({ id: saved.id, date: saved.date });
     onClose();
   };
 
+  // shown above the buttons, where it is seen without scrolling
+  const problem = errors.doctorId?.[0] ?? errors.phone?.[0] ?? errors.name?.[0] ?? errors.time?.[0];
+
   const free = slots.filter((slot) => !unavailable(slot)).length;
-  const doctor = doctorById(v.doctorId);
+  const doctor = doctors.find((d) => d.id === v.doctorId);
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -92,10 +102,24 @@ function BookingForm({ editing, onClose, onSaved }: {
               value={v.phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone?.[0]} />
             <Field label="Patient name" autoComplete="off" placeholder="Full name" readOnly={!!editing}
               value={v.name} onChange={(e) => set({ name: e.target.value })} error={errors.name?.[0]} />
+            {!editing && (
+              <>
+                <Field label="Age (optional)" type="number" min={0} max={130} inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} />
+                <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" className="size-4 accent-primary" checked={!confirmed} onChange={(e) => setConfirmed(!e.target.checked)} />
+                  Patient still needs to confirm
+                </label>
+              </>
+            )}
           </div>
         </DrawerSection>
 
         <DrawerSection title="Doctor">
+          {!doctors.length && (
+            <p className="text-sm text-muted-foreground">
+              No doctor yet. <Link href="/doctors" className="font-bold text-link underline">Add a doctor</Link> before booking.
+            </p>
+          )}
           <div className="grid grid-cols-3 gap-2">
             {doctors.map((d) => {
               const on = v.doctorId === d.id;
@@ -121,7 +145,7 @@ function BookingForm({ editing, onClose, onSaved }: {
                 aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
                 className={cn("flex h-14 min-w-0 flex-col items-center justify-center rounded-xl", choice(v.date === d))}
               >
-                <span className="text-[11px] leading-4">{d === TODAY ? "Today" : formatDate(d, { weekday: "short" })}</span>
+                <span className="text-[11px] leading-4">{d === today ? "Today" : formatDate(d, { weekday: "short" })}</span>
                 <span className="text-base leading-5 font-bold">{formatDate(d, { day: "numeric" })}</span>
               </button>
             ))}
@@ -154,10 +178,10 @@ function BookingForm({ editing, onClose, onSaved }: {
         </DrawerSection>
       </DrawerBody>
 
-      <DrawerFooter submit={editing ? "Save new time" : "Book appointment"} onCancel={onClose}>
-        <div aria-live="polite" className={cn("flex items-center gap-3 rounded-xl px-3 py-2", errors.time ? "bg-destructive/10" : "bg-soft")}>
-          <CalendarCheck aria-hidden className={cn("size-5 shrink-0", errors.time ? "text-destructive" : "text-primary")} />
-          {errors.time ? <p className="font-semibold text-destructive">{errors.time[0]}</p> : (
+      <DrawerFooter submit={editing ? "Save new time" : "Book appointment"} onCancel={onClose} busy={busy}>
+        <div aria-live="polite" className={cn("flex items-center gap-3 rounded-xl px-3 py-2", problem ? "bg-destructive/10" : "bg-soft")}>
+          <CalendarCheck aria-hidden className={cn("size-5 shrink-0", problem ? "text-destructive" : "text-primary")} />
+          {problem ? <p className="font-semibold text-destructive">{problem}</p> : (
             <p className="min-w-0">
               <span className="block truncate font-semibold">
                 {formatDate(v.date, { weekday: "short", day: "numeric", month: "short" })} · {v.time ? formatTime(v.time) : "choose a time"}
@@ -172,7 +196,7 @@ function BookingForm({ editing, onClose, onSaved }: {
 }
 
 export function BookingDrawer({ open, editing, onClose, onSaved }: {
-  open: boolean; editing?: Appointment; onClose: () => void; onSaved: (a: { id: number; date: string }) => void;
+  open: boolean; editing?: Appointment; onClose: () => void; onSaved: (a: { id: string; date: string }) => void;
 }) {
   return (
     <Drawer

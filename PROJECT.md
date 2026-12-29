@@ -3,8 +3,8 @@
 One responsive web app (PWA) for clinic staff and patients.
 
 ## Stack
-Next.js 16 App Router, TypeScript, Tailwind v4, shadcn/ui, Supabase (@supabase/ssr),
-lucide-react, zod.
+Next.js 16 App Router, TypeScript, Tailwind v4, shadcn/ui, PostgreSQL with Prisma 7,
+NextAuth v5 (Google and email/password), lucide-react, zod.
 
 ## Routes
 | Route | Who | Purpose |
@@ -18,20 +18,19 @@ lucide-react, zod.
 | /settings | staff | Clinic settings |
 | /c/[clinic] | patient | Take a token |
 | /t/[token] | patient | Live token status |
-| /tv/[code] | waiting room | TV display |
+| /tv/[code] | waiting room | TV display (code is the clinic slug) |
 
 ## Layout
-- src/app: routes, manifest.ts
+- src/app: routes, manifest.ts; staff pages are in app/(staff), whose layout loads the clinic's data
 - src/components/ui: shadcn components
-- src/lib/supabase: client.ts (browser), server.ts (server)
+- src/server: db, data reads and server actions (all writes)
+- src/auth.ts: NextAuth; prisma/schema.prisma: database
 
 ## Rules
-- Secret key (SUPABASE_SECRET_KEY) is server-only; never prefix it with NEXT_PUBLIC_.
+- Every staff read and action is scoped to the signed-in user's clinic.
+- Secrets stay server-only; never prefix them with NEXT_PUBLIC_. Env names are in .env.example.
 - cacheComponents is on: wrap params, cookies and data reads in <Suspense>.
-
-## Status
-All routes have UI with sample data (src/components). Queue and appointments are saved in localStorage (one browser only).
-Sign-up and sign-in are a localStorage demo (src/lib/session.ts), not real auth. Theme tokens live in globals.css: one light clinical teal theme (teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no hex in components.
+- Theme tokens live in globals.css: one light clinical teal theme (teal waiting/primary, green done, amber skipped/unconfirmed, red emergency); no hex in components.
 
 ## Commands
-npm run dev | npm run build | npm run typecheck
+npm run dev | npm run build | npm run typecheck | npm run db:migrate | npm run db:deploy

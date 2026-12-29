@@ -1,11 +1,8 @@
-"use client";
-
-import { useDoctors } from "@/components/dashboard/live";
 import type { dictionaries } from "@/lib/i18n";
+import type { Doctor } from "@/lib/types";
 
-/** One card per doctor, following the live queue. Token numbers only. */
-export function TvBoard({ t }: { t: (typeof dictionaries)["en"] }) {
-  const doctors = useDoctors();
+/** One card per doctor. Token numbers only. */
+export function TvBoard({ t, doctors }: { t: (typeof dictionaries)["en"]; doctors: Pick<Doctor, "id" | "name" | "room" | "serving" | "waiting">[] }) {
   return (
     <ul className="grid flex-1 gap-4 md:gap-8 lg:grid-cols-3">
       {doctors.map((d) => (

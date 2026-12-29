@@ -47,13 +47,13 @@ export function DrawerSection({ title, hint, children }: { title: string; hint?:
 }
 
 /** Summary of the choice, then Cancel and the submit button. */
-export function DrawerFooter({ submit, onCancel, children }: { submit: string; onCancel: () => void; children: React.ReactNode }) {
+export function DrawerFooter({ submit, onCancel, busy, children }: { submit: string; onCancel: () => void; busy?: boolean; children: React.ReactNode }) {
   return (
     <footer className="flex flex-col gap-3 border-t bg-card p-4">
       {children}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className={outlineButton}>Cancel</button>
-        <button type="submit" className={cn(primaryButton, "flex-1")}>{submit}</button>
+        <button type="submit" disabled={busy} className={cn(primaryButton, "flex-1")}>{busy ? "Saving…" : submit}</button>
       </div>
     </footer>
   );

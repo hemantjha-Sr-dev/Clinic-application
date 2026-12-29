@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { Bell, CalendarDays, House, LayoutGrid, ListOrdered, Plus, Search, Settings, Stethoscope, Users } from "lucide-react";
+import { CalendarDays, House, LayoutGrid, ListOrdered, Plus, Search, Settings, Stethoscope, Users } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { Notifications } from "@/components/notifications";
 import { Logo } from "@/components/logo";
 import { ProfileDialog } from "@/components/profile-dialog";
-import { isSignedIn } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const sidebar = [
@@ -34,11 +33,6 @@ export function AppShell({ active, onAdd, children }: {
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  // staff screens start at sign-in
-  useEffect(() => {
-    if (!isSignedIn()) router.replace("/login");
-  }, [router]);
-
   const navLink = (href: (typeof sidebar)[number]["href"] | "/settings", label: string, Icon: typeof House, iconOnly = false) => (
     <Link
       key={href}
@@ -82,10 +76,7 @@ export function AppShell({ active, onAdd, children }: {
               <Search aria-hidden className="size-4" />
             </button>
           </form>
-          <button type="button" aria-label="Notifications" className="relative flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-sidebar-foreground hover:bg-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
-            <Bell aria-hidden className="size-[18px]" />
-            <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary" />
-          </button>
+          <Notifications />
           {navLink("/settings", "Settings", Settings, true)}
           <ProfileDialog />
         </div>

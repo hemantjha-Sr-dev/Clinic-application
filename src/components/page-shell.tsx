@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { CalendarPlus, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { TodayLabel } from "@/components/clinic-context";
 import { outlineButton, primaryButton } from "@/components/controls";
-import { TODAY } from "@/lib/clock";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Title, date and actions, shared by the staff pages. */
@@ -21,7 +20,7 @@ export function PageHeader({ title, subtitle, onNewAppointment, actions }: {
       <div>
         <h1 className="text-2xl leading-8 font-bold tracking-tight">{title}</h1>
         <p className="mt-1 text-[13px] leading-4 text-muted-foreground">
-          {subtitle ?? formatDate(TODAY, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          {subtitle ?? <TodayLabel />}
         </p>
       </div>
       <div className="flex items-center gap-2">

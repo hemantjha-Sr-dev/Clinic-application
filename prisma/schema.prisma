@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One clinic per account: every record below belongs to a clinic and is only read through it.
+model Clinic {
+  id                String        @id @default(cuid())
+  slug              String        @unique
+  name              String
+  phone             String        @default("")
+  opens             String        @default("09:00")
+  closes            String        @default("17:00")
+  minutesPerPatient Int           @default(6)
+  tvLanguage        String        @default("en")
+  timezone          String        @default("Asia/Kolkata")
+  createdAt         DateTime      @default(now())
+  users             User[]
+  doctors           Doctor[]
+  patients          Patient[]
+  tokens            Token[]
+  appointments      Appointment[]
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  passwordHash   String?
+  googleId       String?   @unique
+  /// Raising this signs out every existing session.
+  sessionVersion Int       @default(0)
+  clinicId       String
+  clinic         Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+}
+
+model Doctor {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name         String
+  room         String
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  tokens       Token[]
+  appointments Appointment[]
+
+  @@index([clinicId])
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  age          Int?
+  createdAt    DateTime      @default(now())
+  tokens       Token[]
+  appointments Appointment[]
+
+  @@unique([clinicId, phone, name])
+}
+
+enum TokenStatus {
+  waiting
+  serving
+  done
+  skipped
+}
+
+/// A place in one doctor's queue for one day. The id is the patient's private status link.
+model Token {
+  id          String       @id @default(cuid())
+  clinicId    String
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId   String?
+  patient     Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  date        String
+  number      Int
+  name        String
+  note        String
+  status      TokenStatus  @default(waiting)
+  emergency   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  calledAt    DateTime?
+  recalledAt  DateTime?
+  appointment Appointment?
+
+  @@unique([doctorId, date, number])
+  @@index([clinicId, date])
+}
+
+enum AppointmentStatus {
+  pending
+  confirmed
+  arrived
+  cancelled
+}
+
+model Appointment {
+  id        String            @id @default(cuid())
+  clinicId  String
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  date      String
+  time      String
+  status    AppointmentStatus @default(confirmed)
+  tokenId   String?           @unique
+  token     Token?            @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  createdAt DateTime          @default(now())
+
+  @@index([clinicId, date])
+}
