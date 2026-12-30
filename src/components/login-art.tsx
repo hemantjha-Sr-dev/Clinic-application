@@ -19,7 +19,7 @@ export function LoginArt() {
         <p className="my-2 text-8xl leading-none font-extrabold text-primary">12</p>
         <p className="text-sm font-semibold">Please go to Room 2</p>
         <div className="my-5 border-t-2 border-dashed border-input" />
-        <p className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Next</p>
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">Next</p>
         <div className="grid grid-cols-3 gap-2">
           {[13, 14, 15].map((n) => (
             <span key={n} className="rounded-xl bg-soft py-2 text-lg font-bold text-primary">{n}</span>
@@ -29,7 +29,7 @@ export function LoginArt() {
 
       <div className="grid w-full grid-cols-3 gap-3">
         {features.map(({ label, icon: Icon }) => (
-          <div key={label} className="flex flex-col items-center gap-2 rounded-2xl bg-hero-panel px-2 py-3">
+          <div key={label} className="flex flex-col items-center gap-2 px-2 py-3 text-hero-foreground/80">
             <Icon className="size-5" />
             <span className="text-xs font-semibold">{label}</span>
           </div>

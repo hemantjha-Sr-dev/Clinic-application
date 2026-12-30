@@ -72,7 +72,7 @@ export function AppointmentBoard() {
       <Stats items={stats} />
 
       <Panel className="flex flex-col gap-3 md:p-4">
-        <div role="group" aria-label="Day" className="grid grid-cols-7 gap-1 md:gap-2">
+        <div role="group" aria-label="Day" className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-7 md:px-0 md:pb-0 md:gap-2">
           {days.map((d) => {
             const booked = ofDoctor.filter((a) => a.date === d && a.status !== "cancelled").length;
             const selected = d === date;
@@ -81,7 +81,7 @@ export function AppointmentBoard() {
                 key={d} type="button" aria-pressed={selected} onClick={() => setDate(d)}
                 aria-label={`${formatDate(d, { weekday: "long", day: "numeric", month: "long" })}, ${booked} appointments`}
                 className={cn(
-                  "flex h-18 xl:h-16 min-w-0 flex-col items-center justify-center rounded-xl transition-all duration-200 ease-out",
+                  "flex h-20 w-16 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-2xl md:h-18 md:w-auto md:min-w-0 md:shrink md:gap-0 md:rounded-xl xl:h-16 transition-all duration-200 ease-out",
                   focus, selected ? "shine text-hero-foreground" : "bg-soft/40 hover:bg-soft",
                 )}
               >

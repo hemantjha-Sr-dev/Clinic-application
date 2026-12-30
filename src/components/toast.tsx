@@ -19,7 +19,8 @@ export function Toast({ toast, onClose }: { toast: ToastData; onClose: () => voi
   }, [toast, onClose]);
 
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center">
+    // phone-preview extensions add inline styles to fixed boxes before React loads
+    <div suppressHydrationWarning role="status" className="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center">
       {toast && (
         <div className="card-surface pointer-events-auto relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-2xl bg-card p-3 pb-4 text-foreground shadow-xl motion-safe:animate-token-in">
           <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", toast.error ? "bg-destructive/10 text-destructive" : "bg-success-soft text-success")}>

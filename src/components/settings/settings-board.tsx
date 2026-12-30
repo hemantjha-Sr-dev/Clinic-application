@@ -5,15 +5,16 @@ import Link from "next/link";
 import { ArrowUpRight, Building2, Clock, LogOut, QrCode, Stethoscope, Tv, Users } from "lucide-react";
 import { useClinic } from "@/components/clinic-context";
 import { Field, focus, outlineButton, primaryButton, Tabs } from "@/components/controls";
-import { Panel } from "@/components/dashboard/parts";
+import { Initials, Panel } from "@/components/dashboard/parts";
 import { Toast } from "@/components/toast";
 import { useAction } from "@/components/use-action";
+import { formatTime } from "@/lib/format";
 import { dictionaries } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { saveSettings } from "@/server/actions";
 import { logOut } from "@/server/auth-actions";
 
-const tile = cn("card-surface group flex h-full min-w-0 items-center gap-4 rounded-card bg-card p-4 transition-all duration-200 hover:border-mid hover:shadow-lg", focus);
+const tile = cn("max-md:rounded-none max-md:border-0 max-md:py-3 max-md:shadow-none card-surface group flex h-full min-w-0 items-center gap-4 rounded-card bg-card p-4 transition-all duration-200 hover:border-mid hover:shadow-lg", focus);
 const tileIcon = "flex size-12 shrink-0 items-center justify-center rounded-xl bg-soft text-primary";
 
 /** One group of settings. The three cards share this shape, so their headings and fields line up. */
@@ -35,7 +36,7 @@ function Section({ icon: Icon, title, note, children }: { icon: typeof Users; ti
 }
 
 export function SettingsBoard() {
-  const { clinic, doctors } = useClinic();
+  const { clinic, doctors, user } = useClinic();
   const saved = {
     name: clinic.name, phone: clinic.phone, minutesPerPatient: String(clinic.minutesPerPatient),
     opens: clinic.opens, closes: clinic.closes, tvLanguage: clinic.tvLanguage as string,
@@ -72,6 +73,25 @@ export function SettingsBoard() {
     <>
       {/* the padding and negative margin keep card shadows from being clipped when this scrolls */}
       <div className="flex flex-col gap-4 xl:-m-2 xl:min-h-0 xl:!shrink xl:grow xl:overflow-y-auto xl:p-2 xl:*:shrink-0">
+        {/* phones only: who is signed in, and where */}
+        <section aria-label="Your account" className="shine flex flex-col gap-4 rounded-3xl p-4 text-hero-foreground max-md:order-first md:hidden">
+          <div className="flex items-center gap-3">
+            <Initials name={user.name} className="size-14 text-lg ring-4 ring-hero-foreground/25" />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold">{user.name}</p>
+              <p className="truncate text-[13px] opacity-80">{user.email}</p>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-2">
+            {[["Clinic", clinic.name], ["Hours", `${formatTime(clinic.opens)} – ${formatTime(clinic.closes)}`]].map(([label, value]) => (
+              <div key={label} className="min-w-0 rounded-2xl bg-hero-panel px-3 py-2">
+                <dt className="text-[11px] opacity-80">{label}</dt>
+                <dd className="truncate text-[13px] font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <form
           className="flex flex-col gap-4"
           onSubmit={save}
@@ -103,7 +123,8 @@ export function SettingsBoard() {
             </Section>
           </div>
 
-          <Panel className="flex flex-wrap items-center justify-end gap-2 md:px-5 md:py-3">
+          {/* on phones it shows only after an edit, and stays above the bottom bar */}
+          <Panel className={cn("flex flex-wrap items-center justify-end gap-2 md:px-5 md:py-3", changed ? "max-md:sticky max-md:bottom-24 max-md:z-10 max-md:*:grow" : "max-md:hidden")}>
             <p aria-live="polite" className="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
               <span aria-hidden className={cn("size-2 rounded-full", changed ? "bg-warning" : "bg-success")} />
               {changed ? "Unsaved changes" : "No changes"}
@@ -117,7 +138,7 @@ export function SettingsBoard() {
           </Panel>
         </form>
 
-        <ul className="grid gap-4 sm:grid-cols-2 xl:max-h-40 xl:!shrink-0 xl:grow xl:auto-rows-fr xl:grid-cols-3">
+        <ul className="grid gap-4 max-md:card-surface max-md:order-first max-md:grid-cols-1 max-md:gap-0 max-md:divide-y max-md:overflow-hidden max-md:rounded-3xl max-md:bg-card sm:grid-cols-2 xl:max-h-40 xl:!shrink-0 xl:grow xl:auto-rows-fr xl:grid-cols-3">
           {screens.map(({ href, label, note, icon: Icon, inTopBar }) => (
             <li key={label} className={cn("min-w-0", inTopBar && "md:hidden")}>
               <Link href={href} className={tile}>

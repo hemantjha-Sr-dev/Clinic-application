@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Ellipsis, Plus, RotateCcw, Siren, SkipForward } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useClinic } from "@/components/clinic-context";
-import { focus, outlineButton, Tabs } from "@/components/controls";
-import { Panel } from "@/components/dashboard/parts";
+import { focus, outlineButton, primaryButton, Tabs } from "@/components/controls";
+import { Initials, Panel } from "@/components/dashboard/parts";
 import { PageHeader, pageContent } from "@/components/page-shell";
 import { Toast } from "@/components/toast";
 import { useAction } from "@/components/use-action";
@@ -121,29 +121,70 @@ export function QueueBoard() {
       <main className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:overflow-hidden xl:py-3 xl:*:shrink-0")}>
         <PageHeader
           title="Queue"
+          wideActions
           actions={<button type="button" onClick={openDrawer} className={outlineButton}><Plus className="size-[18px]" /> Add token</button>}
         />
 
-        <div role="group" aria-label="Doctor" className="grid grid-cols-3 gap-2 md:gap-4">
+        <div role="group" aria-label="Doctor" className="grid grid-cols-3 gap-2 max-md:-mx-4 max-md:flex max-md:overflow-x-auto max-md:px-4 max-md:pb-1 max-md:[scrollbar-width:none] md:gap-4">
           {doctors.map((d) => (
             <button
               key={d.id} type="button" aria-pressed={d.id === doctor.id} onClick={() => selectDoctor(d.id)}
               className={cn(
-                "card-surface flex min-h-11 min-w-0 flex-col justify-center rounded-xl bg-card px-3 py-1 text-left text-sm hover:bg-soft md:h-11 md:flex-row md:items-center md:justify-start md:gap-1 md:px-2 md:py-0 md:text-[13px] lg:px-3 lg:text-sm",
+                "card-surface flex min-h-11 min-w-0 flex-col max-md:shrink-0 max-md:flex-row max-md:items-center max-md:gap-2.5 max-md:rounded-full max-md:py-1.5 max-md:pr-4 max-md:pl-1.5 justify-center rounded-xl bg-card px-3 py-1 text-left text-sm hover:bg-soft md:h-11 md:flex-row md:items-center md:justify-start md:gap-1 md:px-2 md:py-0 md:text-[13px] lg:px-3 lg:text-sm",
                 focus, d.id === doctor.id && "border-primary bg-soft ring-1 ring-primary",
               )}
             >
-              <span className="truncate font-bold md:shrink-0">{d.name}</span>
-              <span className="truncate text-muted-foreground"><span className="hidden md:inline">· </span>{d.room}</span>
-              <span className="truncate font-semibold">
+              <Initials name={d.name} className="size-9 text-xs md:hidden" />
+              <span className="min-w-0 md:contents">
+              <span className="block truncate font-bold md:shrink-0">{d.name}</span>
+              <span className="block truncate text-muted-foreground max-md:text-xs"><span className="hidden md:inline">· </span><span className="md:hidden">{/^\d+$/.test(d.room) ? "Room " : ""}</span>{d.room}<span className="md:hidden"> · {d.waiting.length} waiting</span></span>
+              <span className="truncate font-semibold max-md:hidden">
                 <span className="hidden md:inline">· </span>{d.waiting.length}
                 <span className="md:sr-only lg:not-sr-only"> waiting</span>
               </span>
+              </span>
             </button>
           ))}
+          <Link href="/doctors#add" className={cn("flex shrink-0 items-center gap-1.5 rounded-full border-2 border-dashed border-input px-4 py-2 text-sm font-bold whitespace-nowrap text-primary md:hidden", focus)}>
+            <Plus aria-hidden className="size-4" /> Add doctor
+          </Link>
         </div>
 
-        <section className="grid gap-4 rounded-card bg-hero-to px-6 py-5 text-hero-foreground md:max-h-[150px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        {/* phones: a short card, so the waiting list is on screen too */}
+        <section aria-label="Now serving" className="card-surface flex flex-col gap-3 rounded-3xl bg-card p-4 md:hidden">
+          <div aria-live="polite" className="flex items-center gap-4">
+            <p className="shine flex h-20 min-w-20 shrink-0 items-center justify-center rounded-2xl px-2 text-4xl font-extrabold tabular-nums text-hero-foreground">
+              <span className="sr-only">Token </span>{serving?.token ?? "–"}
+            </p>
+            <div className="min-w-0">
+              <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Now serving</h2>
+              <p className="truncate text-lg leading-6 font-bold">{serving?.name ?? "No one yet"}</p>
+              <p className="truncate text-[13px] text-muted-foreground">{serving ? serving.note : `${doctor.name} is free`}</p>
+            </div>
+          </div>
+          {next && (
+            <p className="flex items-center gap-2 rounded-2xl bg-soft/60 px-3 py-2 text-sm">
+              <span className="shrink-0 text-muted-foreground">Next</span>
+              <span className="min-w-0 flex-1 truncate font-bold">{next.token} · {next.name}</span>
+              {next.emergency && <EmergencyBadge />}
+            </p>
+          )}
+          <button type="button" disabled={!next || leaving !== null || busy} onClick={call} className={cn(primaryButton, "h-13 text-base")}>
+            {next ? `Call token ${next.token}` : "No one is waiting"}
+          </button>
+          {serving && (
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={callAgain} className={outlineButton}>
+                <RotateCcw aria-hidden className="size-4" /> Recall
+              </button>
+              <button type="button" onClick={() => patch(serving.id, { status: "skipped" })} className={outlineButton}>
+                <SkipForward aria-hidden className="size-4" /> Skip
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="grid gap-4 rounded-card bg-hero-to px-6 py-5 text-hero-foreground max-md:hidden md:max-h-[150px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
           <div aria-live="polite" className="min-w-0">
             <h2 className="text-[13px] font-semibold">Now serving</h2>
             <div className="mt-1 flex items-center gap-4">
@@ -220,7 +261,7 @@ export function QueueBoard() {
                   className={cn(
                     "flex h-13 shrink-0 snap-end items-center xl:h-12 gap-2 overflow-hidden rounded-xl px-2 motion-safe:transition-[height,opacity] motion-safe:duration-[250ms] md:gap-4",
                     urgent ? "bg-destructive/10" : "bg-soft/40 hover:bg-soft",
-                    tab === "waiting" && leaving === e.token && "h-0 opacity-0",
+                    tab === "waiting" && leaving === e.token ? "h-0 opacity-0" : "max-md:h-16 max-md:rounded-2xl",
                   )}
                 >
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-bold tabular-nums", urgent ? "bg-destructive text-destructive-foreground" : "bg-card text-primary shadow-xs")}>
