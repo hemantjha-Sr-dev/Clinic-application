@@ -4,12 +4,12 @@ One responsive web app (PWA) for clinic staff and patients.
 
 ## Stack
 Next.js 16 App Router, TypeScript, Tailwind v4, shadcn/ui, PostgreSQL with Prisma 7,
-NextAuth v5 (Google and email/password), lucide-react, zod.
+NextAuth v5 (email/password, guest demo, Google), lucide-react, zod.
 
 ## Routes
 | Route | Who | Purpose |
 |---|---|---|
-| /login | staff | Sign in |
+| /login | staff | Sign in, or continue as guest (shared demo clinic) |
 | /dashboard | staff | Overview and stats |
 | /appointments | staff | Book, confirm, check in (creates a token) |
 | /queue | staff | Manage today's queue |
