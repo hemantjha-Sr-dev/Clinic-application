@@ -3,7 +3,7 @@ import { pageContent } from "@/components/page-shell";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className: string }) {
-  return <div className={cn("rounded-xl bg-muted-foreground/15 motion-safe:animate-pulse", className)} />;
+  return <div className={cn("shimmer rounded-xl", className)} />;
 }
 
 export function LoadingPage({ active, label, children }: { active: string; label: string; children: React.ReactNode }) {

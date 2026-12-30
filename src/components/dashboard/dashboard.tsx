@@ -299,7 +299,7 @@ export function Dashboard() {
   return (
     <div className={cn(pageContent, "pb-28 md:pb-6 xl:h-[calc(100dvh-7rem)] xl:gap-3 xl:overflow-hidden xl:pt-1 xl:pb-4")}>
       {/* phones show emergencies before the queue; wide screens put the greeting and queue in the middle, with the side columns reaching the top */}
-      <div className="grid animate-in grid-cols-1 items-start gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:items-stretch xl:gap-3 duration-500 fade-in slide-in-from-bottom-2 lg:grid-cols-2 xl:grid-cols-[280px_minmax(0,1fr)_280px] 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:items-stretch xl:gap-3 lg:grid-cols-2 xl:grid-cols-[280px_minmax(0,1fr)_280px] 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
         <div className="min-w-0 lg:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mb-1">
           <PageHeader title={`${greeting}, ${user.name.split(" ")[0]}!`} subtitle="Here's Your Hospital Overview Today" />
         </div>

@@ -10,8 +10,6 @@ declare module "next-auth" {
   interface Session { uid?: string; version?: number }
 }
 
-export const googleEnabled = () => !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-
 const credentials = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(8).max(72) });
 
 /** Finds or creates the account behind a verified Google profile. */
@@ -28,12 +26,34 @@ async function googleAccount(googleId: string, email: string, name: string) {
   });
 }
 
+const GUEST_EMAIL = "guest@demo.invalid";
+
+/** The one shared demo account, made on first use. Its clinic holds only what guests put in it. */
+async function guestAccount() {
+  const known = await db.user.findUnique({ where: { email: GUEST_EMAIL } });
+  if (known) return known;
+  const user = await createAccount({ name: "Guest", email: GUEST_EMAIL });
+  await db.doctor.createMany({
+    data: [{ clinicId: user.clinicId, name: "Dr. Sharma", room: "Room 1" }, { clinicId: user.clinicId, name: "Dr. Verma", room: "Room 2" }],
+  });
+  return user;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   trustHost: true,
   providers: [
     Google,
+    // demo only: anyone can use this, with no password
+    Credentials({
+      id: "guest",
+      credentials: {},
+      async authorize() {
+        const { id, name, email } = await guestAccount();
+        return { id, name, email };
+      },
+    }),
     Credentials({
       credentials: { email: {}, password: {} },
       async authorize(input) {

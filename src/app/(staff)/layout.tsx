@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { ClinicProvider } from "@/components/clinic-context";
-import { Skeleton } from "@/components/loading-page";
+import { StaffSkeleton } from "@/components/staff-skeleton";
 import { clinicData } from "@/server/data";
 import { requireUser } from "@/server/session";
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div aria-busy className="p-6"><Skeleton className="h-16" /></div>}>
+    <Suspense fallback={<StaffSkeleton />}>
       <Staff>{children}</Staff>
     </Suspense>
   );

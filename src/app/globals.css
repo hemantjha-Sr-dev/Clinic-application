@@ -103,6 +103,18 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 6px 16px -6px color-mix(in srgb, var(--hero-to) 55%, transparent);
 }
 
+/* Loading placeholder: a light band that sweeps across a grey block. */
+@utility shimmer {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--mid) 22%, transparent) 30%, color-mix(in srgb, var(--mid) 7%, transparent) 50%, color-mix(in srgb, var(--mid) 22%, transparent) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
 /* The page background. Fixed to the window, so the sticky header blends into the page. */
 @utility page-wash {
   background-color: var(--background);
