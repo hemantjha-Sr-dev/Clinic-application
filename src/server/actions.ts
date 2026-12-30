@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { addDays, clinicNow, daySlots } from "@/lib/clock";
@@ -202,9 +203,13 @@ export async function removeDoctor(doctorId: string): Promise<Result> {
   if (!doctor) return {};
   const [queued, booked] = await Promise.all([
     db.token.count({ where: { doctorId: doctor.id, date: today, status: { in: ["waiting", "serving"] } } }),
-    db.appointment.count({ where: { doctorId: doctor.id, date: { gte: today }, status: { in: ["pending", "confirmed"] } } }),
+    db.appointment.findMany({ where: { doctorId: doctor.id, date: { gte: today }, status: { in: ["pending", "confirmed"] } }, select: { date: true }, orderBy: { date: "asc" } }),
   ]);
-  if (queued || booked) return { error: "Finish this doctor's queue and appointments first." };
+  if (queued) return { error: `Finish this doctor's queue first (${queued} left).` };
+  if (booked.length) {
+    const first = formatDate(booked[0].date, { day: "numeric", month: "short" });
+    return { error: `${booked.length} upcoming appointment(s), first on ${first}. Cancel or reschedule them in Bookings.` };
+  }
   await db.doctor.update({ where: { id: doctor.id }, data: { active: false } });
   refresh();
   return {};

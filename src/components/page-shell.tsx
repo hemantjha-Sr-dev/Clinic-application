@@ -3,27 +3,32 @@ import { CalendarPlus, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { TodayLabel } from "@/components/clinic-context";
 import { outlineButton, primaryButton } from "@/components/controls";
+import { ProfileDialog } from "@/components/profile-dialog";
 import { cn } from "@/lib/utils";
 
-/** Title, date and actions, shared by the staff pages. */
-export function PageHeader({ title, subtitle, onNewAppointment, actions }: {
+/** Title, date and actions, shared by the staff pages. On phones the buttons take their own full-width row. */
+export function PageHeader({ title, subtitle, onNewAppointment, actions, wideActions }: {
   title: string;
   /** Shown under the title instead of today's date. */
   subtitle?: string; onNewAppointment?: () => void;
   /** Replaces the standard buttons. */
   actions?: React.ReactNode;
+  /** Leaves the buttons out on phones. */
+  wideActions?: boolean;
 }) {
   const newAppointment = <><CalendarPlus className="size-[18px]" /> New appointment</>;
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 md:flex md:flex-wrap md:justify-between md:gap-2">
       <div>
-        <h1 className="text-2xl leading-8 font-bold tracking-tight">{title}</h1>
+        <h1 className="text-[22px] md:text-2xl leading-8 font-bold tracking-tight">{title}</h1>
         <p className="mt-1 text-[13px] leading-4 text-muted-foreground">
           {subtitle ?? <TodayLabel />}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      {/* the desktop top bar is hidden on phones, so the profile and its Sign out live here */}
+      <div className="flex md:hidden"><ProfileDialog /></div>
+      <div className={cn("col-span-2 flex items-center gap-2 *:flex-1 *:justify-center md:*:flex-none", wideActions && "max-md:hidden")}>
         {actions ?? <>
         {/* on phones the bottom bar's + button adds tokens */}
         <Link href="/queue#add" className={cn(outlineButton, "hidden md:flex")}>

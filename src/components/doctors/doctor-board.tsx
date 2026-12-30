@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Activity, CircleCheck, Clock, DoorOpen, Plus, Trash2, Users, UserMinus } from "lucide-react";
 import { useClinic } from "@/components/clinic-context";
@@ -12,6 +12,7 @@ import { Stats } from "@/components/stats";
 import { Toast } from "@/components/toast";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useAction } from "@/components/use-action";
+import { useHashAction } from "@/components/use-hash-action";
 import { sumBy } from "@/lib/queue";
 import type { Doctor } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -21,8 +22,11 @@ export function DoctorBoard() {
   const { doctors } = useClinic();
   const [addFor, setAddFor] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const openAdd = useCallback(() => setAdding(true), []);
   const [removing, setRemoving] = useState<Doctor | null>(null);
   const { run, busy: saving, toast, setToast, closeToast } = useAction();
+  // /doctors#add opens the form straight away
+  useHashAction("#add", openAdd);
   const waited = doctors.filter((d) => d.avgWait);
 
   const waiting = sumBy(doctors, (d) => d.waiting.length);

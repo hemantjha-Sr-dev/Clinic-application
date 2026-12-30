@@ -138,12 +138,12 @@ function BookingForm({ editing, onClose, onSaved }: {
         </DrawerSection>
 
         <DrawerSection title="Date" hint={<span className="text-xs font-semibold">{formatDate(v.date, { month: "long", year: "numeric" })}</span>}>
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:grid md:grid-cols-7 md:gap-1.5 md:pb-0">
             {days.map((d) => (
               <button
                 key={d} type="button" aria-pressed={v.date === d} onClick={() => set({ date: d, time: "" })}
                 aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
-                className={cn("flex h-14 min-w-0 flex-col items-center justify-center rounded-xl", choice(v.date === d))}
+                className={cn("flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-xl md:h-14 md:w-auto md:min-w-0 md:shrink", choice(v.date === d))}
               >
                 <span className="text-[11px] leading-4">{d === today ? "Today" : formatDate(d, { weekday: "short" })}</span>
                 <span className="text-base leading-5 font-bold">{formatDate(d, { day: "numeric" })}</span>

@@ -24,7 +24,7 @@ const tabs = [
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
-const addButton = "absolute -top-6 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full shadow-lg";
+const addButton = "absolute -top-5 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full shadow-lg";
 
 export function AppShell({ active, onAdd, children }: {
   active: string;
@@ -83,6 +83,9 @@ export function AppShell({ active, onAdd, children }: {
         </div>
       </header>
 
+      {/* phones have no top bar, so the app is named here */}
+      <Brand plain className="px-4 pt-4 md:hidden" />
+
       {/* every staff page eases in the same way */}
       <div className="animate-in duration-500 fade-in slide-in-from-bottom-2">{children}</div>
 
@@ -90,7 +93,7 @@ export function AppShell({ active, onAdd, children }: {
       <nav
         suppressHydrationWarning
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="card-surface fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-3xl bg-card px-1 md:hidden"
       >
         {tabs.map(({ href, label, icon: Icon }, i) => (
           <Link
@@ -98,13 +101,15 @@ export function AppShell({ active, onAdd, children }: {
             href={href}
             aria-current={active === href ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-col items-center gap-1 py-2.5 text-xs text-muted-foreground",
+              "flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground",
               active === href && "font-semibold text-primary",
               // leave the middle column free for the add button
               i === 2 && "col-start-4",
             )}
           >
-            <Icon className="size-6" />
+            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active === href && "bg-soft")}>
+              <Icon className="size-5" />
+            </span>
             {label}
           </Link>
         ))}
