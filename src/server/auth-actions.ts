@@ -30,8 +30,8 @@ export async function signUp(input: { name: string; email: string; password: str
   return logIn({ email: address, password: parsed.data.password });
 }
 
-export async function googleSignIn() {
-  await signIn("google", { redirectTo: "/dashboard" });
+export async function guestSignIn() {
+  await signIn("guest", { redirectTo: "/dashboard" });
 }
 
 export async function logOut() {

@@ -83,7 +83,8 @@ export function AppShell({ active, onAdd, children }: {
         </div>
       </header>
 
-      {children}
+      {/* every staff page eases in the same way */}
+      <div className="animate-in duration-500 fade-in slide-in-from-bottom-2">{children}</div>
 
       {/* some mobile browsers and extensions add inline styles to bottom bars before React loads */}
       <nav
