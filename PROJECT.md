@@ -9,7 +9,7 @@ NextAuth v5 (email/password, guest demo, Google), lucide-react, zod.
 ## Routes
 | Route | Who | Purpose |
 |---|---|---|
-| /login | staff | Sign in, or continue as guest (shared demo clinic) |
+| /login | staff | Sign in, or continue as guest (shared demo clinic, refilled with fake data on each guest sign-in) |
 | /dashboard | staff | Overview and stats |
 | /appointments | staff | Book, confirm, check in (creates a token) |
 | /queue | staff | Manage today's queue |

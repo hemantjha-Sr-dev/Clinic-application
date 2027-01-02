@@ -1,5 +1,6 @@
 "use server";
 
+import { GUEST_EMAIL } from "@/lib/guest";
 import { formatDate } from "@/lib/format";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -227,7 +228,8 @@ const settings = z.object({
 export async function saveSettings(input: z.input<typeof settings>): Promise<Result> {
   const parsed = settings.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { clinic } = await context();
+  const { email, clinic } = await requireUser();
+  if (email === GUEST_EMAIL) return { error: "Settings are locked in guest mode." };
   await db.clinic.update({ where: { id: clinic.id }, data: parsed.data });
   refresh();
   return {};
