@@ -5,6 +5,8 @@ import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { createAccount } from "@/server/accounts";
 import { db } from "@/server/db";
+import { resetDemo } from "@/server/demo";
+import { GUEST_EMAIL } from "@/lib/guest";
 
 declare module "next-auth" {
   interface Session { uid?: string; version?: number }
@@ -26,16 +28,10 @@ async function googleAccount(googleId: string, email: string, name: string) {
   });
 }
 
-const GUEST_EMAIL = "guest@demo.invalid";
-
-/** The one shared demo account, made on first use. Its clinic holds only what guests put in it. */
+/** The one shared demo account, made on first use. Its clinic is refilled on every guest sign-in. */
 async function guestAccount() {
-  const known = await db.user.findUnique({ where: { email: GUEST_EMAIL } });
-  if (known) return known;
-  const user = await createAccount({ name: "Guest", email: GUEST_EMAIL });
-  await db.doctor.createMany({
-    data: [{ clinicId: user.clinicId, name: "Dr. Sharma", room: "Room 1" }, { clinicId: user.clinicId, name: "Dr. Verma", room: "Room 2" }],
-  });
+  const user = (await db.user.findUnique({ where: { email: GUEST_EMAIL } })) ?? (await createAccount({ name: "Guest", email: GUEST_EMAIL }));
+  await resetDemo(user.clinicId);
   return user;
 }
 

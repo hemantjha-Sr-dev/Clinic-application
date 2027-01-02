@@ -9,6 +9,7 @@ import { Initials, Panel } from "@/components/dashboard/parts";
 import { Toast } from "@/components/toast";
 import { useAction } from "@/components/use-action";
 import { formatTime } from "@/lib/format";
+import { GUEST_EMAIL } from "@/lib/guest";
 import { dictionaries } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { saveSettings } from "@/server/actions";
@@ -41,6 +42,7 @@ export function SettingsBoard() {
     name: clinic.name, phone: clinic.phone, minutesPerPatient: String(clinic.minutesPerPatient),
     opens: clinic.opens, closes: clinic.closes, tvLanguage: clinic.tvLanguage as string,
   };
+  const guest = user.email === GUEST_EMAIL;
   type Key = keyof typeof saved;
   // only what was edited is kept here, so fresh data shows in untouched fields
   const [edits, setEdits] = useState<Partial<typeof saved>>({});
@@ -96,7 +98,8 @@ export function SettingsBoard() {
           className="flex flex-col gap-4"
           onSubmit={save}
         >
-          <div className="grid gap-4 xl:grid-cols-3">
+          {guest && <p role="note" className="rounded-xl bg-warning-soft px-4 py-2 text-sm font-medium text-warning-foreground">Settings are locked in guest mode.</p>}
+          <fieldset disabled={guest} className="grid gap-4 xl:grid-cols-3">
             <Section icon={Building2} title="Clinic profile" note="Name and contact number">
               <Field label="Clinic name" {...bind("name")} />
               <Field label="Phone" type="tel" {...bind("phone")} />
@@ -121,7 +124,7 @@ export function SettingsBoard() {
                 <p className="text-[13px]">{words.next}: {onTv?.waiting.slice(0, 3).map((e) => e.token).join(", ") || "–"}</p>
               </div>
             </Section>
-          </div>
+          </fieldset>
 
           {/* on phones it shows only after an edit, and stays above the bottom bar */}
           <Panel className={cn("flex flex-wrap items-center justify-end gap-2 md:px-5 md:py-3", changed ? "max-md:sticky max-md:bottom-24 max-md:z-10 max-md:*:grow" : "max-md:hidden")}>
